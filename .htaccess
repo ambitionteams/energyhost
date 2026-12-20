@@ -1,0 +1,44 @@
+
+# EnergyHost - Apache / LiteSpeed rules
+
+Options -Indexes
+DirectoryIndex index.php
+
+RewriteEngine On
+
+# Exclude SSL verification requests
+RewriteRule ^\.well-known/ - [L]
+
+# Redirect www to non-www
+RewriteCond %{HTTP_HOST} ^www\.energyhost\.in$ [NC]
+RewriteRule ^ https://energyhost.in%{REQUEST_URI} [R=302,L]
+
+# Force HTTPS with reverse proxy compatibility
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+RewriteRule ^ https://energyhost.in%{REQUEST_URI} [R=302,L]
+
+# Block internal folders
+RewriteRule ^(includes|data|sql)(/|$) - [F,L,NC]
+
+# Protect sensitive files
+<FilesMatch "(?i)\.(sql|csv|md|log|ini|sample)$">
+    Require all denied
+</FilesMatch>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+</IfModule>
+
+# Static asset caching
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 30 days"
+    ExpiresByType application/javascript "access plus 30 days"
+    ExpiresByType image/webp "access plus 90 days"
+</IfModule>
