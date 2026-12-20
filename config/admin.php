@@ -6,7 +6,8 @@ return [
     'path' => env('ADMIN_PATH', 'admin'),
 
     // Staff must have two-factor sign-in on to open /admin. Keep this on in production.
-    'require_two_factor' => (bool) env('ADMIN_REQUIRE_2FA', true),
+    // On by default in production; off on a laptop (APP_ENV=local) unless ADMIN_REQUIRE_2FA=true.
+    'require_two_factor' => (bool) env('ADMIN_REQUIRE_2FA', env('APP_ENV') === 'production'),
 
     // A scheduled command is shown as unhealthy on /admin when its last good run is older than this.
     'cron_stale_hours' => 26,

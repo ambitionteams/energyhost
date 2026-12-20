@@ -29,8 +29,8 @@ class EnsureStaff
         abort_unless($allowed, 403, 'Your role cannot open this page.');
 
         if (config('admin.require_two_factor') && ! $user->hasTwoFactor()) {
-            return redirect()->route('dashboard.security')
-                ->with('error', 'Turn on two-factor sign-in to use the admin area.');
+            // The security page explains the step (a staff banner), so no error toast here.
+            return redirect()->route('dashboard.security');
         }
 
         return $next($request);

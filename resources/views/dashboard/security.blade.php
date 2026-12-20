@@ -5,6 +5,19 @@
 @section('client')
 <x-ui.page-header title="Security" description="Protect your account with a second step at sign-in." />
 
+@if ($user->isStaff() && config('admin.require_two_factor'))
+    @if ($user->hasTwoFactor())
+        <x-ui.alert variant="success" icon="shield-check" title="Admin area unlocked" class="mb-6">
+            Two-factor sign-in is on. <a href="{{ route('admin.dashboard') }}" class="font-semibold underline">Open the admin area</a>
+        </x-ui.alert>
+    @else
+        <x-ui.alert variant="warning" icon="shield-alert" title="One step before the admin area" class="mb-6">
+            Staff accounts need two-factor sign-in. Press <b>Set up two-factor</b> below, scan the QR code with Google Authenticator
+            (or any authenticator app), enter the 6-digit code, and the admin area opens.
+        </x-ui.alert>
+    @endif
+@endif
+
 <x-ui.card as="section" aria-labelledby="tfa-heading">
     <x-ui.card.header border>
         <x-ui.card.title id="tfa-heading" class="flex items-center gap-2"><x-lucide name="smartphone" class="size-5 text-cobalt" />Two-factor sign-in</x-ui.card.title>

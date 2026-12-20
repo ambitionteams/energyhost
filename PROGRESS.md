@@ -28,7 +28,9 @@ this file tracks EnergyHost from its first commit.
    client) or a contact inquiry (guest). Tickets tab lists the client's tickets and opens new ones.
 8. Header currency switcher is a dropdown (`<details data-currency-menu>`, works without JS, closes on outside
    click / Escape); the footer currency switcher was removed (owner, 2026-12-20).
-9. Tests: 293 passing (`php artisan test`), `npm run build` clean.
+9. `admin:user`: generated passwords are 16 letters/digits (no symbols to mistype), `--reset-password`, `--password`;
+   admin 2FA is required by default only when APP_ENV=production; staff without 2FA see a clear banner on Security.
+10. Tests: 296 passing (`php artisan test`), `npm run build` clean.
 
 ## (b) Architecture notes
 
