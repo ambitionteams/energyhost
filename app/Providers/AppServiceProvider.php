@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Services\Admin\StaffNotifications;
 use App\Services\Brand\BrandService;
-use App\Services\Brand\ThemeManager;
 use App\Services\Pricing\PricingService;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
@@ -17,7 +16,6 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PricingService::class);
         $this->app->singleton(BrandService::class);
-        $this->app->singleton(ThemeManager::class);
         $this->app->singleton(StaffNotifications::class);
     }
 
@@ -30,8 +28,7 @@ class AppServiceProvider extends ServiceProvider
         Paginator::defaultView('pagination::ui');
         Paginator::defaultSimpleView('pagination::simple-ui');
 
-        // White-label: admin settings overlay config('ambition.*'), then the active theme's views are registered.
+        // White-label: admin settings overlay config('ambition.*').
         $this->app->make(BrandService::class)->apply();
-        $this->app->make(ThemeManager::class)->boot();
     }
 }

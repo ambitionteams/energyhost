@@ -35,9 +35,6 @@
     <x-pricing-boot />
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}?v={{ @filemtime(public_path('assets/css/style.css')) }}">
     @vite(['resources/css/energyhost.css', 'resources/js/energyhost.js'])
-    @foreach (app(\App\Services\Brand\ThemeManager::class)->stylesheets() as $themeCss)
-        <link rel="stylesheet" href="{{ $themeCss }}">
-    @endforeach
     @stack('head')
 </head>
 <body>

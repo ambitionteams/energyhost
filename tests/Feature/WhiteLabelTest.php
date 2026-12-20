@@ -6,11 +6,9 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\Billing\BillingService;
 use App\Services\Brand\BrandService;
-use App\Services\Brand\ThemeManager;
 use App\Services\Support\TicketService;
 use Database\Seeders\PricingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 /** Brand settings in site_settings re-skin the whole site, invoices and mail; geo picks the first-visit currency. */
@@ -59,24 +57,6 @@ class WhiteLabelTest extends TestCase
         app(BrandService::class)->set(['brand_name' => '']);
         $this->get('/')->assertSee('EnergyHost');
         $this->assertSame(1, SiteSetting::where('key', 'brand_name')->count());
-    }
-
-    public function test_a_theme_folder_overrides_views_without_touching_the_backend(): void
-    {
-        $dir = resource_path('themes/testtheme');
-        File::ensureDirectoryExists("$dir/views/pages");
-        File::put("$dir/theme.json", json_encode(['name' => 'Test theme']));
-        File::put("$dir/views/pages/status.blade.php", '<p>Themed status page for {{ config(\'ambition.brand\') }}</p>');
-
-        try {
-            app(ThemeManager::class)->refresh();
-            $this->assertArrayHasKey('testtheme', app(ThemeManager::class)->available());
-            app(BrandService::class)->set(['theme' => 'testtheme']);
-            app(ThemeManager::class)->boot();
-            $this->get(route('status'))->assertOk()->assertSee('Themed status page for EnergyHost');
-        } finally {
-            File::deleteDirectory($dir);
-        }
     }
 
     public function test_first_visit_currency_follows_the_visitor_country(): void

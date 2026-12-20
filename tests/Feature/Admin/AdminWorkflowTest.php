@@ -204,4 +204,19 @@ class AdminWorkflowTest extends BillingTestCase
         $this->post(route('admin.vps-nodes.store'), $base)->assertSessionHasErrors('os_templates.ubuntu-24.04');
         $this->post(route('admin.vps-nodes.store'), $base + ['os_templates' => ['ubuntu-24.04' => '100']])->assertRedirect(route('admin.vps-nodes'));
     }
+
+    public function test_ui_kit_themes_and_mass_mail_are_not_part_of_the_admin(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $prefix = '/'.config('admin.path');
+
+        foreach (['admin.ui', 'admin.themes', 'admin.mass-mail'] as $name) {
+            $this->assertFalse(\Illuminate\Support\Facades\Route::has($name), $name);
+        }
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertDontSee('UI kit')->assertDontSee('Mass mail')->assertDontSee('>Themes<', false);
+        foreach (['/ui', '/themes', '/mass-mail'] as $path) {
+            $this->get($prefix.$path)->assertNotFound();
+        }
+    }
 }

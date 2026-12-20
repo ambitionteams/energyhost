@@ -74,8 +74,7 @@ return [
             'settings.admin_path' => 'Change the admin URL',
             'settings.notifications' => 'Order alerts and notifications',
             'gateways.manage' => 'Configure payment gateways (Razorpay, Stripe, Dodo, Offline)',
-            'mail.templates' => 'Edit email templates and send mass mail',
-            'themes.manage' => 'Install, preview and activate themes',
+            'mail.templates' => 'Edit email templates',
         ],
         'System' => [
             'staff.manage' => 'Manage staff and roles',
@@ -139,7 +138,6 @@ return [
 
     'routes' => [
         'admin.dashboard' => [],
-        'admin.ui' => [],                                  // UI kit style guide (read-only)
         'admin.reports*' => 'reports.view',
         'admin.staff*' => 'staff.manage',
 
@@ -214,13 +212,11 @@ return [
 
         'admin.gateways*' => 'gateways.manage',
         'admin.email-templates*' => 'mail.templates',
-        'admin.mass-mail*' => 'mail.templates',
         'admin.settings' => ['settings.brand', 'settings.admin_path', 'settings.notifications'],
         'admin.settings.update' => 'settings.brand',
         'admin.settings.admin-path' => 'settings.admin_path',
         'admin.settings.two-factor' => 'settings.admin_path',
         'admin.settings.alerts*' => 'settings.notifications',
-        'admin.themes*' => 'themes.manage',
 
         'admin.audit' => 'audit.view',
     ],

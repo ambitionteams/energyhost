@@ -14,8 +14,8 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
   (PHP prototype) and served from `public/assets/css/style.css` + `public/assets/img/*` (byte-identical copies, guarded by
   `DesignTest`). Never change its colours, layout or type. New pages and content are welcome, built from its own classes.
 - **No WHMCS.** There is no WHMCS importer, legacy password provider, `legacy_whmcs_*` column or WHMCS link anywhere.
-  The backend (billing, provisioning, domains, DNS, VPS, tickets, wallet, themes, roles) is our own.
-- The backend must plug into any template (themes are swappable, brand is data, backend never depends on a theme).
+  The backend (billing, provisioning, domains, DNS, VPS, tickets, wallet, roles) is our own.
+- Brand is data and the backend never renders views; the admin carries only features the EnergyHost site uses.
 
 ## 2. Stack
 
@@ -83,22 +83,12 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
 
 ## 4b. White-label, security and automation rules (Phase 5)
 
-- **Brand is data.** Company name, tagline, logo, support email, WhatsApp, phone, GSTIN, legal name, address and the active
-  theme live in `site_settings`, edited at `/admin/settings`. `BrandService::apply()` (boot) overlays them onto `config('ambition.*')`,
+- **Brand is data.** Company name, tagline, logo, support email, WhatsApp, phone, GSTIN, legal name and address
+  live in `site_settings`, edited at `/admin/settings`. `BrandService::apply()` (boot) overlays them onto `config('ambition.*')`,
   the mail From name and `billing.seller_state`. Views, mails and invoices read `config('ambition.name')` etc.: never type the
   company name, email or GSTIN into a view.
-- **Themes:** a theme is `{root}/{slug}/theme.json` (`slug`, `name`, `version`, `author`,
-  `description`, `screenshot`, `layouts`) + `views/` holding only the views it changes; `ThemeManager` puts the active
-  theme's `views/` in front of `resources/views`. Roots: `resources/themes` (bundled: `default` = the approved light UI in
-  `resources/views`, `cloud-pro` starter) and `config('admin.themes_path')` (ZIP uploads, default `storage/app/themes`).
-  A theme only overrides Blade views and reads the same data contracts (`PricingService`, `<x-price>`, `<x-add-to-cart>`,
-  `config('ambition.*')`); it never touches controllers, billing or provisioning. Backend services never render views.
-  Keep overridable seams small: page sections that themes may restyle become components (e.g. `components/home/hero`).
-  `/admin/themes` (admin role): gallery, staff-only live preview `?preview_theme=slug` (`ApplyTheme` middleware, session,
-  `?preview_theme=off`), 1-click activate, ZIP install via `ThemeInstaller` (allow-listed files, no PHP tags/`@inject`,
-  deny-listed calls, no admin/invoices/mail/billing/errors overrides, compiled Blade must parse). `/admin` always renders with
-  the default theme; recovery from the shell: `php artisan theme:use default`. Every theme must render every public page (`ThemeTest`)
-  and keep the locked EnergyHost look unless the owner asks for a new theme.
+- **No theme manager, UI kit page or mass mail** (owner, 2026-12-20): the admin has only what the EnergyHost site needs.
+  The public site renders `resources/views` directly; do not add a theme gallery, ZIP theme upload or bulk email back.
 - **First-visit currency:** cookie > session > visitor country (`CountryResolver`: CF-IPCountry and other CDN headers, then
   optional `GEOIP_LOOKUP_URL`) mapped through `billing.currency_by_country` > default.
 - **Admin URL + staff login:** the admin area lives under `config('admin.path')` (default `admin`, env `ADMIN_PATH`, changed by an
@@ -107,7 +97,7 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
   admin area are sent there (`redirectGuestsTo`). Never hardcode `/admin` or `is('admin/*')`: use the route names / `config('admin.path')`.
   A custom path is never listed in robots.txt. First admin: `php artisan admin:user`.
 - **Roles:** `users.role` = client | support | billing | admin | staff (custom role), plus
-  `users.staff_role_id` → `staff_roles` (permissions JSON). 32 permissions in `config/permissions.php`; system roles Administrator,
+  `users.staff_role_id` → `staff_roles` (permissions JSON). 31 permissions in `config/permissions.php`; system roles Administrator,
   Billing, Support, Sales, Domain team, Managed services team; custom roles at `/admin/staff/roles`, staff at `/admin/staff`.
   `EnsureStaff` checks the route name against `permissions.routes` (wildcards; **every new admin route needs an entry**), else
   falls back to the old `staff:billing` / `staff:admin` strings. Check with `$user->hasPermission()` or `@can('domains.manage')`.
@@ -179,8 +169,7 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
 - **Building blocks** (`resources/views/components/eh/*`): hero, page-hero, section-head, plans (cycle toggle + `<x-price>` +
   cart form), compare-table, faq (FAQPage JSON-LD), steps, dark-tiles, feature-cards, forest-band, field, billing-fields,
   auth, flash, icon, logo, text. Page copy lives in `config/energyhost.php`; prices inside copy are tokens
-  `{price:slug}`, `{price:slug:year}`, `{tld:com}` rendered by `App\Support\Copy` / `<x-eh.text>` (themes use `<x-eh.text>`:
-  static calls are not allowed in uploaded themes).
+  `{price:slug}`, `{price:slug:year}`, `{tld:com}` rendered by `App\Support\Copy` / `<x-eh.text>`.
 - **Client area + admin** use the Tailwind UI kit (`resources/css/app.css`) with tokens retuned to the EnergyHost palette
   (ink, green-ink primary `#1F5C43`, lime tints, Space Grotesk + Inter). Token names (`cobalt`, `indigo`, …) are kept so
   every view follows; change values in `@theme`, never raw hex in Blade.
@@ -246,7 +235,7 @@ resources/views/components/{flash,status,money,checkout-steps}.blade.php, compon
 tests/Feature/Billing/*           checkout + GST, gateways/webhooks, auth, client area (link crawl, ownership, renew/upgrade, domains, tickets)
 
 # Phase 5: white-label, security, automation, admin
-app/Models/SiteSetting.php + app/Services/Brand/{BrandService,ThemeManager}.php   brand + theme engine (cached)
+app/Models/SiteSetting.php + app/Services/Brand/BrandService.php   brand settings (cached)
 app/Services/Geo/CountryResolver.php      visitor country for the first-visit currency
 app/Services/Auth/{Totp,TwoFactor}.php    TOTP 2FA + recovery codes; Client\SecurityController, views auth/two-factor, dashboard/security
 app/Http/Middleware/EnsureStaff.php       `staff[:role]` alias; config/admin.php (2FA required, cron staleness, monitored commands)
@@ -261,16 +250,12 @@ resources/views/layouts/admin.blade.php   admin shell (nav filtered by role); vi
 resources/views/invoices/document.blade.php   the GST invoice body (shared by client + admin invoice pages)
 tests/Feature/{WhiteLabelTest,Security/*,Automation/*,Admin/*}.php
 
-# Phase 6: client portal, VPS control panel, theme manager
+# Phase 6: client portal, VPS control panel
 app/Http/Controllers/Client/{Dashboard,Search,Vps,SshKey}Controller.php + app/Services/Client/Notifications.php   KPIs, Pay all, search, bell
 app/Services/Virtualization/{VpsDriverInterface,VpsManager,VpsStatus,VncConsole}.php + Drivers/{Virtualizor,Proxmox,SolusVm,Simulator}Driver.php
 app/Models/{VpsNode,SshKey}.php + config/virtualization.php (OS list, status cache, poll interval)   /admin/vps-nodes (encrypted creds)
 resources/views/dashboard/vps/{index,show}.blade.php   power, OS reinstall, root password, SSH keys, telemetry, noVNC console
-app/Services/Brand/{ThemeManager,ThemeInstaller,ThemeValidationException}.php + app/Http/Middleware/ApplyTheme.php   themes
-app/Http/Controllers/Admin/ThemeController.php + resources/views/admin/themes.blade.php   /admin/themes gallery, preview, activate, ZIP
-app/Console/Commands/ThemeUse.php         php artisan theme:use [slug]
-resources/themes/{default,cloud-pro}/     bundled themes (theme.json + screenshot.svg; cloud-pro/views overrides components/eh/{hero,page-hero})
-tests/Feature/{Vps/VpsControlTest,Admin/ThemeTest}.php
+tests/Feature/Vps/VpsControlTest.php
 
 # Catalogue, cart + coupons
 config/ambition_pricing.php       EnergyHost plans: shared-{spark,boost,power}, cloud-{charge,surge,turbo}, vps-{volt,thunder,titan},

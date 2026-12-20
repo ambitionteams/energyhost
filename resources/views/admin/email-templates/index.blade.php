@@ -2,9 +2,6 @@
 
 @section('admin')
 <x-ui.page-header title="Email templates" description="Customize subjects and message copy for billing, order, ticket, and provisioning emails. Variables use safe &#123;&#123;token&#125;&#125; placeholders.">
-    <x-slot:actions>
-        <x-ui.button variant="outline" icon="send" :href="route('admin.mass-mail')">Mass mail</x-ui.button>
-    </x-slot:actions>
 </x-ui.page-header>
 
 <x-ui.table label="Email templates" :empty="$templates->isEmpty()" empty-title="No templates found" empty-icon="mail">

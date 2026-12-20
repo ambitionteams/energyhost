@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Middleware\ApplyTheme;
 use App\Http\Middleware\EnsureStaff;
 use App\Http\Middleware\ResolveCurrency;
 use Illuminate\Foundation\Application;
@@ -17,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // The JS currency switcher writes this cookie directly, so it must stay plain text.
         $middleware->encryptCookies(except: ['eh_currency']);
-        $middleware->web(append: [ResolveCurrency::class, ApplyTheme::class]);
+        $middleware->web(append: [ResolveCurrency::class]);
         $middleware->alias(['staff' => EnsureStaff::class, 'email.code' => \App\Http\Middleware\EnsureEmailVerified::class, 'client.area' => \App\Http\Middleware\ClientAreaOnly::class]);
         // Payment gateways post webhooks without a session; WebhookController verifies their signatures instead.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);

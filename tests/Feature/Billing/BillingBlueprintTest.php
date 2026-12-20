@@ -250,7 +250,7 @@ class BillingBlueprintTest extends BillingTestCase
         $this->actingAs($user)->post(route('invoices.test.complete', $invoice), ['outcome' => 'success']);
         $invoice->refresh();
         $this->assertSame('paid', $invoice->status);
-        $this->assertMatchesRegularExpression('#^AH/2026-27/\d{5}$#', (string) $invoice->number);
+        $this->assertMatchesRegularExpression('#^'.config('billing.invoice_prefix').'/2026-27/\d{5}$#', (string) $invoice->number);
         $this->actingAs($user)->get(route('dashboard.invoices.show', $invoice))->assertOk()
             ->assertSee('Tax invoice')->assertSee($invoice->number)->assertDontSee('Proforma invoice');
 

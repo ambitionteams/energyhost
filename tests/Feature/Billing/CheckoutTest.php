@@ -87,7 +87,7 @@ class CheckoutTest extends BillingTestCase
         $invoice->refresh();
         $this->assertTrue($invoice->isPaid());
         $start = now()->month >= 4 ? now()->year : now()->year - 1;
-        $this->assertSame('AH/'.$start.'-'.substr((string) ($start + 1), 2).'/00001', $invoice->number);
+        $this->assertSame(config('billing.invoice_prefix').'/'.$start.'-'.substr((string) ($start + 1), 2).'/00001', $invoice->number);
         $service = Service::sole();
         // Paid but not set up: no server module/package on the plan, so it waits for automation or staff (Mark active).
         $this->assertSame('pending', $service->status);

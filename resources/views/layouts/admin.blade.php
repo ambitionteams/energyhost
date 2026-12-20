@@ -40,11 +40,8 @@
         'Settings' => [
             ['admin.gateways', 'Payment gateways', 'credit-card', 'admin.gateways*', ['gateways.manage'], null],
             ['admin.email-templates', 'Email templates', 'mail', 'admin.email-templates*', ['mail.templates'], null],
-            ['admin.mass-mail', 'Mass mail', 'send', 'admin.mass-mail*', ['mail.templates'], null],
             ['admin.settings', 'Brand & admin URL', 'palette', 'admin.settings*', ['settings.brand', 'settings.admin_path', 'settings.notifications'], null],
-            ['admin.themes', 'Themes', 'layout-template', 'admin.themes*', ['themes.manage'], null],
             ['admin.audit', 'Audit log', 'scroll-text', 'admin.audit*', ['audit.view'], null],
-            ['admin.ui', 'UI kit', 'swatch-book', 'admin.ui', [], null],
         ],
         'Team' => [
             ['admin.staff', 'Staff', 'user-cog', 'admin.staff', ['staff.manage'], null],

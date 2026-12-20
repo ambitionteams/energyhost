@@ -49,6 +49,9 @@ this file tracks EnergyHost from its first commit.
     public site + 360px): fixes for chat price answers, cart gap, 360px overflow, contact company line, wallet currency,
     simulator VM ids, readable server connection errors.
 16. Tests: 309 passing (`php artisan test`), `npm run build` clean (`tests/Feature/Admin/AdminWorkflowTest.php`).
+17. Removed from the admin on the owner's request: Themes (ThemeManager, ZIP installer, preview, `theme:use`,
+    resources/themes), UI kit page and Mass mail (controller, view, routes, `themes.manage` permission). The mailable
+    `MassMailMessage` stays: it sends single staff emails to a client and template tests. Tests: 299 passing.
 
 ## (b) Architecture notes
 

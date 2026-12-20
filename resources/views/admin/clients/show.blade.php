@@ -107,7 +107,7 @@
             </x-ui.tabs.panel>
 
             <x-ui.tabs.panel name="emails">
-                <x-ui.table label="Emails sent" :empty="$emailLogs->isEmpty()" empty-title="No emails logged yet" empty-text="Invoices, order confirmations, ticket replies, and mass mail sent to this client appear here." empty-icon="mail">
+                <x-ui.table label="Emails sent" :empty="$emailLogs->isEmpty()" empty-title="No emails logged yet" empty-text="Invoices, order confirmations, ticket replies and staff emails sent to this client appear here." empty-icon="mail">
                     <x-slot:head><th scope="col">Date</th><th scope="col">Subject &amp; message</th><th scope="col">Type</th><th scope="col">By</th>@if ($staff->hasAnyPermission('clients.edit', 'tickets.reply'))<th scope="col"><span class="sr-only">Actions</span></th>@endif</x-slot:head>
                     @foreach ($emailLogs as $log)
                         <tr>

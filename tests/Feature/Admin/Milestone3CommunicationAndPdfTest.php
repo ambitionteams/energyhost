@@ -134,53 +134,6 @@ class Milestone3CommunicationAndPdfTest extends BillingTestCase
         $this->assertNull(EmailTemplate::where('slug', 'invoice_reminder')->first());
     }
 
-    public function test_admin_mass_mail_filters_clients_and_queues_personalized_emails(): void
-    {
-        Mail::fake();
-        $admin = $this->admin();
-
-        $inrVpsClient = User::factory()->billedIn()->create(['name' => 'Rohan Sharma', 'wallet_currency' => 'INR']);
-        Service::create([
-            'user_id' => $inrVpsClient->id, 'plan_slug' => 'kvm-4', 'group' => 'vps', 'cycle' => 'monthly',
-            'domain' => 'vps1.in', 'status' => 'active', 'currency' => 'INR', 'recurring_amount' => 999,
-        ]);
-
-        $inactiveClient = User::factory()->billedIn()->create(['name' => 'Inactive Client', 'status' => 'inactive']);
-        Service::create([
-            'user_id' => $inactiveClient->id, 'plan_slug' => 'kvm-4', 'group' => 'vps', 'cycle' => 'monthly',
-            'domain' => 'vps2.in', 'status' => 'active', 'currency' => 'INR', 'recurring_amount' => 999,
-        ]);
-
-        $usdClient = User::factory()->billedAbroad()->create(['name' => 'Global User', 'wallet_currency' => 'USD']);
-        Service::create([
-            'user_id' => $usdClient->id, 'plan_slug' => 'starter', 'group' => 'shared', 'cycle' => 'monthly',
-            'domain' => 'shared.com', 'status' => 'active', 'currency' => 'USD', 'recurring_amount' => 10,
-        ]);
-
-        $this->actingAs($admin);
-
-        $this->get(route('admin.mass-mail', ['status' => 'active', 'group' => 'vps', 'currency' => 'INR']))
-            ->assertOk()
-            ->assertSee('Rohan Sharma')
-            ->assertDontSee('Inactive Client')
-            ->assertDontSee('Global User');
-
-        $this->post(route('admin.mass-mail.send'), [
-            'status' => 'active',
-            'group' => 'vps',
-            'currency' => 'INR',
-            'subject' => 'Scheduled KVM maintenance for {{client_number}}',
-            'body' => 'Hello {{client_name}}, node maintenance is scheduled tonight.',
-        ])->assertRedirect()->assertSessionHas('status');
-
-        Mail::assertQueued(MassMailMessage::class, 1);
-        Mail::assertQueued(MassMailMessage::class, fn (MassMailMessage $m) => str_contains($m->mailBody, 'Hello Rohan Sharma'));
-
-        $this->assertTrue(EmailLog::where('user_id', $inrVpsClient->id)->where('mailable', 'MassMail')->exists());
-        $this->assertFalse(EmailLog::where('user_id', $usdClient->id)->where('mailable', 'MassMail')->exists());
-        $this->assertTrue(AuditLog::where('action', 'mail.mass_sent')->exists());
-    }
-
     public function test_direct_pdf_gst_invoice_downloads_for_client_and_admin_and_isolates_other_clients(): void
     {
         $admin = $this->admin();

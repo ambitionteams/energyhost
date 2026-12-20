@@ -37,15 +37,6 @@
                         @continue(in_array($type, ['admin_path', 'list', 'bool'], true))
                         @if ($type === 'textarea')
                             <x-ui.field class="md:col-span-2" :name="$key" :id="'s-'.$key" :label="$label" type="textarea" rows="3" :value="$values[$key]" />
-                        @elseif ($type === 'theme')
-                            <div class="grid gap-2">
-                                <p class="text-sm font-semibold text-ink">{{ $label }}</p>
-                                <p class="flex h-9.5 flex-wrap items-center justify-between gap-3 rounded-lg border border-line-sky bg-cloud px-3 text-sm text-ink">
-                                    <span class="font-semibold">{{ $themes[$activeTheme] ?? $activeTheme }}</span>
-                                    <a href="{{ route('admin.themes') }}" class="font-semibold text-cobalt hover:underline">Change in Themes</a>
-                                </p>
-                                <p class="text-sm">Preview, activate or upload themes in the theme gallery; billing and APIs are unaffected.</p>
-                            </div>
                         @else
                             <x-form.field :name="$key" :id="'s-'.$key" :label="$label" :type="$type" :value="$values[$key]" :required="$key === 'brand_name'" />
                         @endif

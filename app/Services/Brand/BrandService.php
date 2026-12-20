@@ -30,7 +30,6 @@ class BrandService
         'billing_email' => ['ambition.contact.billing_email', 'Billing email', 'email'],
         'phone' => ['ambition.contact.phone', 'Phone', 'text'],
         'whatsapp' => ['ambition.contact.whatsapp', 'WhatsApp number (digits with country code)', 'text'],
-        'theme' => ['ambition.theme', 'Active frontend theme', 'theme'],
         'admin_path' => ['admin.path', 'Admin URL path', 'admin_path'],
         'nameservers' => ['billing.nameservers', 'Default nameservers', 'list'],
         'admin_require_2fa' => ['admin.require_two_factor', 'Staff must use two-factor sign-in', 'bool'],

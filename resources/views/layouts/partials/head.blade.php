@@ -1,4 +1,4 @@
-{{-- <head> contents shared by the site, client and admin layouts: SEO meta, Organization JSON-LD, pricing boot, theme assets. --}}
+{{-- <head> contents shared by the site, client and admin layouts: SEO meta, Organization JSON-LD, pricing boot and the app assets. --}}
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -9,8 +9,5 @@
         @if ($fontUrl)<link rel="preload" href="{{ $fontUrl }}" as="font" type="font/woff2" crossorigin>@endif
     @endforeach
     <x-pricing-boot />
-    @vite(app(\App\Services\Brand\ThemeManager::class)->assets())
-    @foreach (app(\App\Services\Brand\ThemeManager::class)->stylesheets() as $themeCss)
-        <link rel="stylesheet" href="{{ $themeCss }}">
-    @endforeach
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')

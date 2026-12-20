@@ -205,8 +205,6 @@ Route::prefix(config('admin.path'))->name('admin.')->group(function () {
 
 Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
-    // Living style guide of the UI kit (resources/views/components/ui, docs/UI-KIT.md): any staff member.
-    Route::view('/ui', 'admin.ui')->name('ui');
     // Plan-wise sales + status report and its CSV (config/permissions.php: reports.view).
     Route::get('/reports/sales', [Admin\ReportController::class, 'sales'])->name('reports.sales');
     Route::get('/reports/sales.csv', [Admin\ReportController::class, 'export'])->middleware('throttle:20,1,admin.reports.sales.export')->name('reports.sales.export');
@@ -337,12 +335,6 @@ Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.
         Route::post('/pricing/tlds/add', [Admin\PricingController::class, 'addTld'])->name('pricing.tlds.add');
         Route::post('/pricing/currencies', [Admin\PricingController::class, 'currencies'])->name('pricing.currencies');
 
-        Route::get('/themes', [Admin\ThemeController::class, 'index'])->name('themes');
-        Route::get('/themes/starter-kit', [Admin\ThemeController::class, 'starterKit'])->name('themes.starter-kit');
-        Route::post('/themes', [Admin\ThemeController::class, 'store'])->middleware('throttle:10,1,admin.themes.store')->name('themes.store');
-        Route::get('/themes/{slug}/screenshot', [Admin\ThemeController::class, 'screenshot'])->name('themes.screenshot');
-        Route::post('/themes/{slug}/activate', [Admin\ThemeController::class, 'activate'])->name('themes.activate');
-        Route::delete('/themes/{slug}', [Admin\ThemeController::class, 'destroy'])->name('themes.destroy');
 
         Route::get('/gateways', [Admin\GatewayController::class, 'index'])->name('gateways');
         Route::put('/gateways/{gateway}', [Admin\GatewayController::class, 'update'])->whereIn('gateway', ['razorpay', 'stripe', 'dodo', 'offline'])->name('gateways.update');
@@ -354,8 +346,6 @@ Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.
         Route::post('/email-templates/{slug}/reset', [Admin\EmailTemplateController::class, 'reset'])->name('email-templates.reset');
         Route::post('/email-templates/{slug}/test', [Admin\EmailTemplateController::class, 'test'])->middleware('throttle:10,1,admin.email-templates.test')->name('email-templates.test');
 
-        Route::get('/mass-mail', [Admin\MassMailController::class, 'index'])->name('mass-mail');
-        Route::post('/mass-mail', [Admin\MassMailController::class, 'send'])->middleware('throttle:5,1,admin.mass-mail.send')->name('mass-mail.send');
 
         Route::get('/settings', [Admin\SettingsController::class, 'edit'])->name('settings');
         Route::put('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
