@@ -52,7 +52,7 @@ return [
 
         // Simulated gateway for local development and tests when no live keys are set.
         // It can NEVER run when APP_ENV=production, whatever this says.
-        'test_mode' => (bool) env('PAYMENTS_TEST_MODE', true),
+        'test_mode' => (bool) env('PAYMENTS_TEST_MODE', false),
     ],
 
     // Icon per product group in the client area (Lucide names; `npm run icons` vendors them).

@@ -144,6 +144,8 @@ class Cart
      * Priced lines in $currency (default: the visitor's active currency). Lines whose product vanished are dropped.
      * Each line carries its choice ('type', 'slug'/'cycle' or 'domain'/'tld'/'action'/'years'), never the EPP code.
      */
+    private ?string $linesCurrency = null;
+
     public function lines(?string $currency = null): array
     {
         return $this->priceItems($this->raw(), $currency);
@@ -155,6 +157,7 @@ class Cart
      */
     public function priceItems(array $items, ?string $currency = null): array
     {
+        $this->linesCurrency = $currency;
         $lines = [];
         foreach ($items as $id => $item) {
             $choice = array_diff_key($item, ['epp' => true]);
@@ -192,6 +195,40 @@ class Cart
                     'amount' => round($amount, 2),
                     'renewal' => $renew,
                 ];
+            }
+        }
+
+        return $this->applyFreeDomains($lines);
+    }
+
+    /**
+     * A plan with `free_domain` (e.g. ".com,.in") billed yearly or longer gives one new registration of those TLDs
+     * in the same order its first year free; extra years and renewals are charged as usual. One domain per plan.
+     */
+    private function applyFreeDomains(array $lines): array
+    {
+        $offers = [];
+        foreach ($lines as $line) {
+            if ($line['type'] === 'plan' && $line['months'] >= 12) {
+                $tlds = $this->pricing->freeDomainTlds($line['slug']);
+                if ($tlds) {
+                    $offers[] = ['tlds' => $tlds, 'name' => $this->pricing->plan($line['slug'])['name']];
+                }
+            }
+        }
+        foreach ($lines as $i => $line) {
+            if (! $offers || $line['type'] !== 'domain' || $line['action'] !== 'register') {
+                continue;
+            }
+            foreach ($offers as $k => $offer) {
+                if (in_array(strtolower($line['tld']), $offer['tlds'], true)) {
+                    $first = (float) $this->pricing->tldPrice($line['tld'], 'register', $this->linesCurrency);
+                    $lines[$i]['free_first_year'] = round(min($first, $line['amount']), 2);
+                    $lines[$i]['amount'] = round($line['amount'] - $lines[$i]['free_first_year'], 2);
+                    $lines[$i]['detail'] .= ', first year free with '.$offer['name'];
+                    unset($offers[$k]);
+                    break;
+                }
             }
         }
 

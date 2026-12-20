@@ -16,7 +16,11 @@ class CurrencyController extends Controller
 
         $request->session()->put('currency', $code);
 
-        return redirect()->back(fallback: route('home'))
+        // Only back to a page of this site: a forged Referer must not turn this into an open redirect.
+        $back = url()->previous();
+        $target = parse_url($back, PHP_URL_HOST) === $request->getHost() ? $back : route('home');
+
+        return redirect()->to($target)
             ->withCookie(cookie()->forever(config('ambition_pricing.currency_cookie'), $code, httpOnly: false));
     }
 }

@@ -144,7 +144,7 @@ return [
                 'specs' => ['ram' => '4 GB', 'websites' => 'Unlimited', 'storage' => 'Unlimited NVMe*', 'email' => 'Unlimited', 'backups' => 'Daily'],
                 'features' => ['**4 GB** RAM', '**Unlimited** websites', '**Unlimited** NVMe storage*', '**Unlimited** email accounts', 'Daily backups', 'Free .com or .in for 1 year on yearly billing'],
                 'resources' => ['ram' => '4 GB', 'storage' => 'Unlimited NVMe (fair use)', 'backups' => 'Daily'],
-                'free_domain' => '.com',
+                'free_domain' => '.com,.in',
                 'rates' => $same(349),
             ],
         ],

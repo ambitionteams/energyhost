@@ -190,6 +190,7 @@ class InvoiceController extends Controller
     {
         $this->own($invoice);
         abort_unless(isset($this->gateways->forCurrency($invoice->currency)['test']), 404);
+        abort_unless($invoice->status === 'unpaid', 404);
         $outcome = $request->validate(['outcome' => ['required', Rule::in(['success', 'failure'])]])['outcome'];
 
         if ($outcome === 'failure') {

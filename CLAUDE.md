@@ -102,7 +102,7 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
   `EnsureStaff` checks the route name against `permissions.routes` (wildcards; **every new admin route needs an entry**), else
   falls back to the old `staff:billing` / `staff:admin` strings. Check with `$user->hasPermission()` or `@can('domains.manage')`.
   Clients and disabled staff get 404, missing permission 403, admins pass all; the last Administrator cannot be removed.
-  Staff need 2FA when `ADMIN_REQUIRE_2FA`. First admin: `php artisan admin:user`.
+  Staff need 2FA only when an admin turns on "Staff two-factor sign-in" in `/{admin}/settings` (`site_settings.admin_require_2fa`).
   2FA is TOTP (`Totp`, `TwoFactor`) with hashed recovery codes.
 - **Secrets:** server and registrar credentials are `encrypted` casts, write-only in forms (blank = keep), never echoed,
   and redacted by `Audit::log()`. Record every staff/security/provisioning action with `Audit::log($action, $subject, $meta)`.

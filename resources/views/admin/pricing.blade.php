@@ -50,7 +50,7 @@
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_8rem_10rem_minmax(0,1fr)]">
                         <x-form.field :name="$p.'[name]'" :id="'n-'.$plan->id" label="Plan name" :value="$plan->name" required />
                         <x-form.field :name="$p.'[tagline]'" :id="'t-'.$plan->id" label="Tagline" :value="$plan->tagline" />
-                        <x-form.field :name="$p.'[free_domain]'" :id="'fd-'.$plan->id" label="Free domain" :value="$plan->free_domain" placeholder="in" />
+                        <x-form.field :name="$p.'[free_domain]'" :id="'fd-'.$plan->id" label="Free domain (first year, yearly billing)" :value="$plan->free_domain" placeholder=".com, .in" />
                         <div>
                             <label for="m-{{ $plan->id }}" class="mb-2 block text-sm font-semibold text-ink">Provisioning</label>
                             <select id="m-{{ $plan->id }}" name="{{ $p }}[server_module]" class="h-9.5 w-full min-w-0 cursor-pointer rounded-lg border border-input bg-paper px-2.5 text-sm text-ink shadow-xs outline-none transition-[color,box-shadow,border-color] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25">

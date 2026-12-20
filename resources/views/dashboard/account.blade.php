@@ -14,6 +14,7 @@
                 </x-ui.card.header>
                 <x-ui.card.content class="space-y-5 pt-6">
                     <x-ui.field name="email" label="Email" type="email" :value="$user->email" autocomplete="email" required />
+                    <x-ui.field name="current_password" label="Current password (only to change your email)" type="password" autocomplete="current-password" hint="Changing your email? Enter your password; we then send a code to the new address." />
                     <x-form.billing-fields :user="$user" />
                 </x-ui.card.content>
                 <x-ui.card.footer class="justify-end">

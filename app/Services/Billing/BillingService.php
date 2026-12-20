@@ -134,8 +134,9 @@ class BillingService
                     $items[] = [
                         'kind' => 'new_domain', 'domain_id' => $domain->id, 'amount' => $line['amount'],
                         'description' => ($line['action'] === 'transfer' ? 'Domain transfer: ' : 'Domain registration: ')
-                            .$line['domain'].' ('.$line['years'].' '.Str::plural('year', $line['years']).')',
-                        'meta' => ['action' => $line['action'], 'years' => $line['years']],
+                            .$line['domain'].' ('.$line['years'].' '.Str::plural('year', $line['years'])
+                            .(! empty($line['free_first_year']) ? ', first year free with your hosting plan' : '').')',
+                        'meta' => ['action' => $line['action'], 'years' => $line['years']] + (! empty($line['free_first_year']) ? ['free_first_year' => $line['free_first_year']] : []),
                     ];
                 }
             }

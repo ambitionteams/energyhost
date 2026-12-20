@@ -32,7 +32,7 @@ class AdminTable
     {
         $str = (string) ($value ?? '');
 
-        return preg_match('/^[=+\-@]/', $str) ? "'".$str : $str;
+        return preg_match('/^[=+\-@\t\r]/', $str) ? "'".$str : $str;
     }
 
     /**

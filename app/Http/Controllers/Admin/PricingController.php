@@ -62,7 +62,7 @@ class PricingController extends Controller
             'plans' => ['required', 'array'],
             'plans.*.name' => ['required', 'string', 'max:60'],
             'plans.*.tagline' => ['nullable', 'string', 'max:160'],
-            'plans.*.free_domain' => ['nullable', 'string', 'max:24', 'regex:/^[a-z0-9.]+$/'],
+            'plans.*.free_domain' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9., ]+$/'],
             'plans.*.server_module' => ['nullable', Rule::in([...array_keys(Server::MODULES), \App\Services\Provisioning\Provisioner::VPS_MODULE])],
             'plans.*.server_package' => ['nullable', 'string', 'max:64'],
             'plans.*.resources' => ['nullable', 'string', 'max:4000'],
@@ -83,7 +83,7 @@ class PricingController extends Controller
                 $plan->update([
                     'name' => $input['name'],
                     'tagline' => $input['tagline'] ?? null,
-                    'free_domain' => ($input['free_domain'] ?? null) ? ltrim($input['free_domain'], '.') : null,
+                    'free_domain' => ($input['free_domain'] ?? null) ? implode(',', array_map(fn ($t) => '.'.ltrim($t, '.'), array_filter(preg_split('/[\s,]+/', strtolower($input['free_domain']))))) : null,
                     'is_active' => $request->boolean("plans.{$id}.is_active"),
                     'is_featured' => $request->boolean("plans.{$id}.is_featured"),
                     'server_module' => $input['server_module'] ?? null,

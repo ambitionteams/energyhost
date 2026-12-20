@@ -43,7 +43,7 @@
         </x-ui.card.header>
         <x-ui.card.content class="space-y-5">
             <dl class="grid grid-cols-2 gap-3">
-                <div class="rounded-lg border border-line-sky bg-ice/60 px-4 py-3"><dt class="text-sm">Expires</dt><dd class="mt-0.5 font-semibold text-ink">{{ $domain->expires_at?->format('j M Y') ?? 'After the transfer' }}</dd></div>
+                <div class="rounded-lg border border-line-sky bg-ice/60 px-4 py-3"><dt class="text-sm">Expires</dt><dd class="mt-0.5 font-semibold text-ink">{{ $domain->expires_at?->format('j M Y') ?? ($domain->pending_action === 'transfer' ? 'After the transfer' : 'Once registered') }}</dd></div>
                 <div class="rounded-lg border border-line-sky bg-ice/60 px-4 py-3"><dt class="text-sm">Renewal price</dt><dd class="mt-0.5 font-semibold text-ink"><x-money :amount="$domain->recurring_amount" :currency="$domain->currency" />/yr <span class="font-normal text-ink-soft">+ tax</span></dd></div>
             </dl>
 

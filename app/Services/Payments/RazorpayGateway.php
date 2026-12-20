@@ -83,7 +83,11 @@ class RazorpayGateway implements PaymentGateway
     /** Checkout handler signature: HMAC-SHA256 of "order_id|payment_id" with the key secret. */
     public function verifyPayment(string $orderId, string $paymentId, string $signature): bool
     {
-        $expected = hash_hmac('sha256', $orderId.'|'.$paymentId, (string) $this->settings->razorpayKeySecret());
+        $secret = (string) $this->settings->razorpayKeySecret();
+        if ($secret === '' || $signature === '') {
+            return false;
+        }
+        $expected = hash_hmac('sha256', $orderId.'|'.$paymentId, $secret);
 
         return hash_equals($expected, $signature);
     }

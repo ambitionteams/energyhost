@@ -32,7 +32,7 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             foreach ($rows as $row) {
-                fputcsv($out, $row, ',', '"', '');
+                fputcsv($out, array_map([\App\Support\AdminTable::class, 'csvSafe'], $row), ',', '"', '');
             }
             fclose($out);
         }, 'sales-'.$period.'-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

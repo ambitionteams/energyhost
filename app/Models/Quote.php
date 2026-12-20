@@ -51,7 +51,7 @@ class Quote extends Model
 
     public function canAccept(): bool
     {
-        return in_array($this->status, ['sent', 'draft'], true) && ! $this->isExpired() && $this->invoice_id === null;
+        return $this->status === 'sent' && ! $this->isExpired() && $this->invoice_id === null;
     }
 
     public function canConvert(): bool

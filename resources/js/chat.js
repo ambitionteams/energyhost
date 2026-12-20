@@ -63,6 +63,12 @@ export function initChat() {
     });
     document.querySelectorAll('.footer-main,.footer-pay,.footer-bottom').forEach((el) => io.observe(el));
   }
+  // Checkout pages keep the bottom-left corner clear for the payment form; chat stays on the right.
+  if (document.querySelector('[data-checkout]')) tk.hidden = true;
+  // While the visitor types in a page form (checkout, address, domain fields) the floating buttons step aside.
+  const formField = (el) => el?.matches?.('main input, main select, main textarea') && !el.closest('.ehc-win');
+  document.addEventListener('focusin', (e) => { if (formField(e.target)) { ch.classList.add('ehc-away'); tk.classList.add('ehc-away'); } });
+  document.addEventListener('focusout', (e) => { if (formField(e.target)) { ch.classList.remove('ehc-away'); tk.classList.remove('ehc-away'); } });
   // Links with data-open-chat / data-open-tickets open the widget (their href is the no-JS fallback).
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('[data-open-chat],[data-open-tickets]');

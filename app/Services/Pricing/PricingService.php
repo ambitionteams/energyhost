@@ -140,6 +140,22 @@ class PricingService
         return $out;
     }
 
+    /** TLDs (without the dot) a plan gives free for the first year, from `free_domain` like ".com,.in". */
+    public function freeDomainTlds(string $slug): array
+    {
+        $raw = (string) ($this->plan($slug)['free_domain'] ?? '');
+
+        return array_values(array_filter(array_map(fn ($t) => strtolower(ltrim(trim($t), '.')), preg_split('/[\s,\/]+/', $raw) ?: [])));
+    }
+
+    /** ".com or .in" for copy. */
+    public function freeDomainLabel(string $slug): string
+    {
+        $tlds = array_map(fn ($t) => '.'.$t, $this->freeDomainTlds($slug));
+
+        return count($tlds) > 1 ? implode(', ', array_slice($tlds, 0, -1)).' or '.end($tlds) : ($tlds[0] ?? '');
+    }
+
     /** Cheapest plan in a group that includes a free domain (plan `free_domain`), for "free domain" offers. */
     public function cheapestPlanWithFreeDomain(string $group): ?string
     {

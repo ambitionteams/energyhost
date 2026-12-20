@@ -7,7 +7,7 @@
 @endphp
 
 @section('content')
-<section class="section-tight"><div class="wrap">
+<section class="section-tight" data-checkout><div class="wrap">
   <p class="eyebrow" style="margin-top:24px">Step 3 of 3 · Review and pay</p>
   <h1 style="font-size:clamp(30px,4vw,42px);margin:14px 0 20px">Review and pay</h1>
 
@@ -26,7 +26,7 @@
             <div class="sum-row" style="padding:0"><b>{{ $line['title'] }}</b><b><x-money :amount="$line['amount']" :currency="$currency" /></b></div>
             <p class="muted" style="font-size:14px">{{ $line['detail'] }}. Renews at {{ $pricing->format($line['renewal'], $currency, 2) }}{{ $line['type'] === 'domain' ? '/yr' : '' }}.@if (($line['setup'] ?? 0) > 0) Includes a one-time setup fee of {{ $pricing->format($line['setup'], $currency, 2) }}.@endif</p>
             @if ($line['type'] === 'plan')
-              <x-eh.field :name="'plan_domain['.$line['id'].']'" :id="'pd-'.$line['id']" label="Domain for this plan (optional)" :value="$suggestedDomain" placeholder="yourbusiness.in" autocomplete="off" spellcheck="false" style="margin-top:12px;max-width:420px" />
+              <x-eh.field :name="'plan_domain['.$line['id'].']'" :id="'pd-'.$line['id']" label="Domain for this plan (optional)" :value="$suggestedDomains[$line['id']] ?? null" placeholder="yourbusiness.in" autocomplete="off" spellcheck="false" style="margin-top:12px;max-width:420px" />
             @endif
           </div>
         @endforeach

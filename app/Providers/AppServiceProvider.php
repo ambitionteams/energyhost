@@ -28,6 +28,14 @@ class AppServiceProvider extends ServiceProvider
         Paginator::defaultView('pagination::ui');
         Paginator::defaultSimpleView('pagination::simple-ui');
 
+        // Links in emails and redirects always use APP_URL in production, never the request's Host header.
+        if ($this->app->environment('production') && config('app.url')) {
+            \Illuminate\Support\Facades\URL::forceRootUrl(config('app.url'));
+            if (str_starts_with((string) config('app.url'), 'https://')) {
+                \Illuminate\Support\Facades\URL::forceScheme('https');
+            }
+        }
+
         // White-label: admin settings overlay config('ambition.*').
         $this->app->make(BrandService::class)->apply();
     }

@@ -2,8 +2,9 @@
 @props(['name', 'label', 'type' => 'text', 'value' => null, 'hint' => null, 'options' => [], 'id' => null, 'bag' => 'default'])
 @php
     $id ??= 'f-'.str_replace(['[', ']', '.'], '-', $name);
-    $error = $errors->getBag($bag)->first($name);
-    $val = old($name, $value);
+    $key = str_replace(['[]', '[', ']'], ['', '.', ''], $name); // plan_domain[abc] -> plan_domain.abc for errors and old input
+    $error = $errors->getBag($bag)->first($key);
+    $val = old($key, $value);
 @endphp
 <div class="field" {{ $attributes->only(['style', 'data-for-country', 'hidden']) }}>
   <label for="{{ $id }}">{{ $label }}</label>

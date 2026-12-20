@@ -16,7 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // The JS currency switcher writes this cookie directly, so it must stay plain text.
         $middleware->encryptCookies(except: ['eh_currency']);
-        $middleware->web(append: [ResolveCurrency::class]);
+        $middleware->web(append: [ResolveCurrency::class, \App\Http\Middleware\SecurityHeaders::class]);
+        // Only APP_URL's host (and its subdomains) is accepted outside local/testing, so a forged Host header
+        // cannot put another domain into password-reset or other emailed links.
+        $middleware->trustHosts();
         $middleware->alias(['staff' => EnsureStaff::class, 'email.code' => \App\Http\Middleware\EnsureEmailVerified::class, 'client.area' => \App\Http\Middleware\ClientAreaOnly::class]);
         // Payment gateways post webhooks without a session; WebhookController verifies their signatures instead.
         $middleware->validateCsrfTokens(except: ['webhooks/*']);

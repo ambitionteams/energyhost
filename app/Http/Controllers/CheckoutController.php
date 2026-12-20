@@ -66,7 +66,11 @@ class CheckoutController extends Controller
             'taxLines' => TaxCalculator::lines($totals),
             'gateways' => $this->gateways->forCurrency($currency),
             'walletCanPay' => $this->wallet->canPay($user, $totals['total'], $currency),
-            'suggestedDomain' => $domainsInCart[0] ?? null,
+            // Each cart domain is offered to at most one plan, in order, so several plans never share one domain.
+            'suggestedDomains' => array_combine(
+                $planIds = array_column(array_filter($lines, fn ($l) => $l['type'] === 'plan'), 'id'),
+                array_map(fn ($i) => $domainsInCart[$i] ?? null, array_keys($planIds)),
+            ) ?: [],
             'currencySwitched' => $currency !== $this->pricing->currency(),
         ]);
     }
