@@ -29,8 +29,8 @@ return [
 
     'currency_by_country' => ['IN' => 'INR', '*' => 'USD'],
 
-    // Tax invoice numbers are sequential per Indian financial year: AH/2026-27/00001.
-    'invoice_prefix' => env('AMBITION_INVOICE_PREFIX', 'AH'),
+    // Tax invoice numbers are sequential per Indian financial year: EH/2026-27/00001.
+    'invoice_prefix' => env('AMBITION_INVOICE_PREFIX', 'EH'),
 
     // New-order and one-off invoices (upgrades) are due this many days after they are raised.
     'due_days' => (int) env('BILLING_DUE_DAYS', 7),
@@ -43,7 +43,7 @@ return [
     'renewal_invoice_days' => (int) env('BILLING_RENEWAL_INVOICE_DAYS', 10),
     'reminder_days' => array_values(array_unique(array_filter(array_map('intval', explode(',', (string) env('BILLING_REMINDER_DAYS', '10,5,3'))), fn ($d) => $d > 0))),
 
-    'nameservers' => array_filter(explode(',', (string) env('AMBITION_NAMESERVERS', 'ns1.ambitionhost.in,ns2.ambitionhost.in'))),
+    'nameservers' => array_filter(explode(',', (string) env('AMBITION_NAMESERVERS', 'ns1.energyhost.in,ns2.energyhost.in'))),
 
     'payments' => [
         // Gateway tried first for each currency; another configured gateway that supports the currency is the fallback.

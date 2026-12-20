@@ -146,6 +146,6 @@ class ThemeController extends Controller
         $zip->close();
         Audit::log('theme.starter_downloaded');
 
-        return response()->download($tmpZip, 'ambitionhost-starter-theme.zip')->deleteFileAfterSend(true);
+        return response()->download($tmpZip, 'energyhost-starter-theme.zip')->deleteFileAfterSend(true);
     }
 }
