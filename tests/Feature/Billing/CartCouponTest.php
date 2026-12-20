@@ -22,42 +22,36 @@ class CartCouponTest extends BillingTestCase
 
     public function test_cart_renders_two_columns_with_specs_location_cycles_and_domain_pairing(): void
     {
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-plus', 'cycle' => 'monthly']);
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-boost', 'cycle' => 'monthly']);
         $pricing = app(PricingService::class);
 
         $this->get(route('cart.index'))->assertOk()
             ->assertSee('Order summary')
-            ->assertSee(config('ambition.server_location'))
-            ->assertSee('1 month')->assertSee('12 months')->assertDontSee('36 months')
+            ->assertSee('Shared Hosting · Boost')
+            ->assertSee('>Monthly<', false)->assertSee('>Yearly<', false)->assertDontSee('36 months')
             ->assertSee('Add a domain to your hosting')
             ->assertSee('Estimated GST (18%)')
             ->assertSee('Continue to checkout')
-            ->assertSee('30-day money-back guarantee')
-            ->assertSee($pricing->format($pricing->quote('shared-plus', 'monthly', 'INR')['price'], 'INR', 2));
+            ->assertSee('7-day refund')
+            ->assertSee($pricing->format($pricing->quote('shared-boost', 'monthly', 'INR')['price'], 'INR', 2));
     }
 
     public function test_empty_cart_links_to_popular_plans_and_domain_search(): void
     {
         $this->get(route('cart.index'))->assertOk()
             ->assertSee('Your cart is empty')
-            ->assertSee(route('hosting.unlimited'), false)
-            ->assertSee(route('hosting.vps').'#plans', false)
-            ->assertSee('data-domain-search', false);
+            ->assertSee(route('hosting.shared').'#plans', false)
+            ->assertSee(route('domains.index'), false);
     }
 
     public function test_billing_period_switches_in_place_and_is_validated(): void
     {
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-plus', 'cycle' => 'monthly']);
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-boost', 'cycle' => 'monthly']);
         $id = $this->cartLineId();
 
         $this->post(route('cart.cycle', $id), ['cycle' => 'annually'])->assertRedirect(route('cart.index'));
         $this->assertSame('annually', session('cart.items')[$id]['cycle']);
-        $this->get(route('cart.index'))->assertSee(app(PricingService::class)->format(2388, 'INR', 2)); // live yearly Plus
-
-        // Business Email yearly is 40% off the first year on the live site: the cart shows the saving.
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'email-starter', 'cycle' => 'annually']);
-        $quote = app(PricingService::class)->quote('email-starter', 'annually', 'INR');
-        $this->get(route('cart.index'))->assertSee('You save')->assertSee(app(PricingService::class)->format($quote['list'] - $quote['price'], 'INR', 2));
+        $this->get(route('cart.index'))->assertSee(app(PricingService::class)->format(1188, 'INR', 2)); // Boost yearly: 99 x 12
 
         $this->post(route('cart.cycle', $id), ['cycle' => 'triennially'])->assertSessionHasErrors('cycle');
         $this->post(route('cart.cycle', 'not-a-line'), ['cycle' => 'annually'])->assertSessionHasErrors('cycle');
@@ -68,7 +62,7 @@ class CartCouponTest extends BillingTestCase
     {
         $coupon = $this->coupon();
         $user = $this->withPlanInCart(User::factory()->billedIn('27')->create());
-        $price = app(PricingService::class)->quote('shared-plus', 'annually', 'INR')['price'];
+        $price = app(PricingService::class)->quote('shared-boost', 'annually', 'INR')['price'];
         $discount = round($price * 0.10, 2);
 
         $this->post(route('cart.promo'), ['code' => ' Save10 '])->assertRedirect(route('cart.index'))->assertSessionHasNoErrors();
@@ -90,8 +84,8 @@ class CartCouponTest extends BillingTestCase
     public function test_fixed_coupon_is_capped_and_currency_bound(): void
     {
         $this->coupon(['code' => 'FLAT500', 'type' => 'fixed', 'value' => 100000, 'currency' => 'INR']);
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'unlimited-seed', 'cycle' => 'monthly']);
-        $price = app(PricingService::class)->quote('unlimited-seed', 'monthly', 'INR')['price'];
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-spark', 'cycle' => 'monthly']);
+        $price = app(PricingService::class)->quote('shared-spark', 'monthly', 'INR')['price'];
 
         $this->post(route('cart.promo'), ['code' => 'flat500'])->assertSessionHasNoErrors();
         $this->assertEquals(0.0, app(\App\Services\Cart\Cart::class)->summary('INR')['total']);
@@ -102,7 +96,7 @@ class CartCouponTest extends BillingTestCase
 
     public function test_invalid_coupons_are_refused_with_a_reason(): void
     {
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-starter', 'cycle' => 'monthly']);
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-spark', 'cycle' => 'monthly']);
 
         $this->post(route('cart.promo'), ['code' => 'NOPE'])->assertSessionHasErrors(['code' => 'That code is not valid.']);
         $this->coupon(['code' => 'OLD', 'expires_at' => now()->subDay()]);
@@ -142,43 +136,6 @@ class CartCouponTest extends BillingTestCase
         $this->post(route('cart.promo'), ['code' => 'welcome'])->assertSessionHasErrors(['code' => 'You have already used this code.']);
     }
 
-    public function test_a_management_plan_is_sold_only_together_with_a_vps(): void
-    {
-        // Adding management alone sends the buyer to pick the VPS it runs on, and the cart will not check out without one.
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'managed-basic', 'cycle' => 'monthly'])
-            ->assertRedirect(app(PricingService::class)->groupUrl('vps'))->assertSessionHas('status');
-        $this->get(route('hosting.vps'))->assertSee('the VPS it runs on')->assertSee('View cart');
-        $this->get(route('cart.index'))->assertSee('Choose the VPS for your management plan')->assertSee('Add a VPS to continue')
-            ->assertDontSee('Continue to checkout');
-
-        $user = User::factory()->billedIn('27')->create();
-        $this->actingAs($user)->get(route('checkout'))->assertRedirect(route('cart.index'));
-        $this->post(route('checkout.store'), ['gateway' => 'test', 'terms' => '1'])->assertRedirect(route('cart.index'));
-        $this->assertSame(0, Invoice::count());
-
-        // With a VPS in the same order the notice goes and checkout opens.
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'vps-dev-usa-spark', 'cycle' => 'monthly']);
-        $this->get(route('cart.index'))->assertDontSee('Choose the VPS for your management plan')->assertSee('Continue to checkout')
-            ->assertDontSee('Want cPanel &amp; WHM on your VPS?', false);
-        $this->get(route('checkout'))->assertOk();
-    }
-
-    public function test_a_vps_in_the_cart_is_offered_management_and_existing_vps_owners_can_buy_it_alone(): void
-    {
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'vps-dev-in-spark', 'cycle' => 'monthly']);
-        $this->get(route('cart.index'))->assertSee('Want cPanel &amp; WHM on your VPS?', false)->assertSee('Standard Managed');
-
-        $owner = User::factory()->billedIn('27')->create();
-        \App\Models\Service::create([
-            'user_id' => $owner->id, 'plan_slug' => 'vps-dev-in-spark', 'group' => 'vps', 'cycle' => 'monthly', 'status' => 'active',
-            'currency' => 'INR', 'recurring_amount' => 522, 'activated_at' => now(), 'next_due_at' => now()->addMonth(),
-        ]);
-        $this->actingAs($owner);
-        session()->forget('cart');
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'managed-standard', 'cycle' => 'monthly'])->assertRedirect(route('cart.index'));
-        $this->get(route('checkout'))->assertOk();
-    }
-
     public function test_admin_coupon_crud_is_billing_only_and_audited(): void
     {
         config(['admin.require_two_factor' => false]);
@@ -187,7 +144,7 @@ class CartCouponTest extends BillingTestCase
 
         $this->actingAs(User::factory()->create(['role' => 'billing']));
         $this->get(route('admin.coupons'))->assertOk()->assertSee('No coupons yet.');
-        $this->get(route('admin.coupons.create'))->assertOk()->assertSee('Unlimited Hosting')->assertSee('Domains');
+        $this->get(route('admin.coupons.create'))->assertOk()->assertSee('Cloud Hosting')->assertSee('Domains');
 
         $this->post(route('admin.coupons.store'), ['code' => 'bad code!', 'type' => 'percent', 'value' => 10])->assertSessionHasErrors('code');
         $this->post(route('admin.coupons.store'), ['code' => 'flat', 'type' => 'fixed', 'value' => 100])->assertSessionHasErrors('currency');
@@ -195,12 +152,12 @@ class CartCouponTest extends BillingTestCase
 
         $this->post(route('admin.coupons.store'), [
             'code' => 'diwali20', 'description' => 'Diwali offer', 'type' => 'percent', 'value' => 20,
-            'applies_to' => ['shared', 'unlimited'], 'max_uses' => 100, 'expires_at' => now()->addMonth()->toDateString(), 'is_active' => '1',
+            'applies_to' => ['shared', 'cloud'], 'max_uses' => 100, 'expires_at' => now()->addMonth()->toDateString(), 'is_active' => '1',
         ])->assertRedirect(route('admin.coupons'));
 
         $coupon = PromoCode::sole();
         $this->assertSame('DIWALI20', $coupon->code);
-        $this->assertSame(['shared', 'unlimited'], $coupon->applies_to);
+        $this->assertSame(['shared', 'cloud'], $coupon->applies_to);
         $this->assertDatabaseHas('audit_logs', ['action' => 'coupon.created']);
         $this->get(route('admin.coupons'))->assertSee('DIWALI20')->assertSee('20% off');
 

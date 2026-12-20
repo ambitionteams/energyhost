@@ -18,7 +18,7 @@ use Tests\Feature\Billing\BillingTestCase;
 
 class KvmDriverTest extends BillingTestCase
 {
-    private const PLAN = 'vps-dev-in-launch';
+    private const PLAN = 'vps-volt'; // 2 vCPU, 4 GB RAM, 80 GB NVMe, India
 
     private const ED25519 = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl asha@laptop';
 

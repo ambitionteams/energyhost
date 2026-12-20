@@ -5,7 +5,7 @@
   <div>
     <p class="kicker">{{ $kicker }}</p>
     <h2 style="margin:12px 0 10px">{{ $title }}</h2>
-    <p style="color:var(--muted-dark);font-size:17px;line-height:1.55">{{ \App\Support\Copy::html($text) }}</p>
+    <p style="color:var(--muted-dark);font-size:17px;line-height:1.55"><x-eh.text :value="$text" /></p>
   </div>
   <a class="btn btn-lime btn-arrow" href="{{ str_starts_with($target, '#') ? $target : route($target) }}">{{ $label }}<span class="dot"><x-eh.icon name="arrow" stroke="#fff" :size="16" /></span></a>
 </div></div></section>

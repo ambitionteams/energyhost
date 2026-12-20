@@ -23,6 +23,7 @@
       <span class="status ok">Message sent</span>
       <h2 style="font-size:30px;margin:14px 0 8px">Thanks{{ session('inquiry_sent') !== 'there' ? ', '.session('inquiry_sent') : '' }}, we have your message.</h2>
       <p class="lead">{{ $contact['reply_time'] }}</p>
+      @if (session('inquiry_id'))<p class="muted" style="margin-top:10px">Your reference: <b>#{{ session('inquiry_id') }}</b></p>@endif
     @else
       <h2 style="font-size:30px;margin-bottom:18px">Send a message</h2>
       <form method="POST" action="{{ route('contact.store') }}" class="form-grid" style="grid-template-columns:1fr" novalidate>

@@ -56,9 +56,9 @@ class SalesReportTest extends BillingTestCase
 
     public function test_plan_wise_sales_per_period_and_currency(): void
     {
-        $a = $this->service('shared-plus', 'shared');
-        $b = $this->service('shared-plus', 'shared');
-        $usd = $this->service('shared-plus', 'shared', 'USD');
+        $a = $this->service('shared-boost', 'shared');
+        $b = $this->service('shared-boost', 'shared');
+        $usd = $this->service('shared-boost', 'shared', 'USD');
         $domain = Domain::create(['user_id' => $this->client->id, 'name' => 'shop.co.in', 'tld' => 'co.in', 'status' => 'active',
             'currency' => 'INR', 'recurring_amount' => 649, 'expires_at' => now()->addDays(20)]);
 
@@ -82,9 +82,9 @@ class SalesReportTest extends BillingTestCase
         $report = app(SalesReport::class);
         $week = $report->sales('7d');
         $inr = collect($week['INR']['rows'])->keyBy('key');
-        $this->assertSame(2, $inr['shared-plus']['new_units']);
-        $this->assertEquals(2700, $inr['shared-plus']['new_revenue']);
-        $this->assertSame(0, $inr['shared-plus']['renewals']);
+        $this->assertSame(2, $inr['shared-boost']['new_units']);
+        $this->assertEquals(2700, $inr['shared-boost']['new_revenue']);
+        $this->assertSame(0, $inr['shared-boost']['renewals']);
         $this->assertSame(1, $inr['co.in']['new_units']);
         $this->assertSame('.co.in', $inr['co.in']['label']);
         $this->assertEquals(-100, $week['INR']['totals']['discounts']);
@@ -94,10 +94,10 @@ class SalesReportTest extends BillingTestCase
         $this->assertSame([], $week['EUR']['rows']);
 
         $month = collect($report->sales('30d')['INR']['rows'])->keyBy('key');
-        $this->assertSame(1, $month['shared-plus']['renewals']);
-        $this->assertEquals(1000, $month['shared-plus']['renewal_revenue']);
+        $this->assertSame(1, $month['shared-boost']['renewals']);
+        $this->assertEquals(1000, $month['shared-boost']['renewal_revenue']);
         $year = collect($report->sales('1y')['INR']['rows'])->keyBy('key');
-        $this->assertSame(2, $year['shared-plus']['renewals']);
+        $this->assertSame(2, $year['shared-boost']['renewals']);
         $this->assertSame('30d', SalesReport::period('nonsense'));
 
         // Dashboard card + full page + CSV.
@@ -114,10 +114,10 @@ class SalesReportTest extends BillingTestCase
 
     public function test_status_report_and_filtered_service_lists(): void
     {
-        $soon = $this->service('shared-plus', 'shared', attrs: ['domain' => 'soon.in', 'next_due_at' => now()->addDays(5)]);
-        $this->service('shared-plus', 'shared', attrs: ['domain' => 'later.in', 'next_due_at' => now()->addDays(25)]);
-        $this->service('shared-plus', 'shared', attrs: ['domain' => 'far.in', 'next_due_at' => now()->addDays(90)]);
-        $this->service('shared-plus', 'shared', attrs: ['domain' => 'unpaid.in', 'status' => 'suspended', 'suspended_at' => now()->subDays(4),
+        $soon = $this->service('shared-boost', 'shared', attrs: ['domain' => 'soon.in', 'next_due_at' => now()->addDays(5)]);
+        $this->service('shared-boost', 'shared', attrs: ['domain' => 'later.in', 'next_due_at' => now()->addDays(25)]);
+        $this->service('shared-boost', 'shared', attrs: ['domain' => 'far.in', 'next_due_at' => now()->addDays(90)]);
+        $this->service('shared-boost', 'shared', attrs: ['domain' => 'unpaid.in', 'status' => 'suspended', 'suspended_at' => now()->subDays(4),
             'suspension_reason' => 'Overdue invoice', 'next_due_at' => now()->subDays(10)]);
 
         $status = app(SalesReport::class)->status();

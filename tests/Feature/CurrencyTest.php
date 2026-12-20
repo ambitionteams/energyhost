@@ -53,9 +53,9 @@ class CurrencyTest extends BillingTestCase
         $this->assertStringStartsWith('€', $eur);
 
         // The cookie beats geo (a German visitor who picked euros).
-        $this->withHeader('CF-IPCountry', 'DE')->withUnencryptedCookie('ah_currency', 'EUR')->get(route('hosting.cloud'))
+        $this->withHeader('CF-IPCountry', 'DE')->withUnencryptedCookie('eh_currency', 'EUR')->get(route('hosting.cloud'))
             ->assertOk()->assertSee('data-currency="EUR"', false)->assertSee($eur);
-        $this->withUnencryptedCookie('ah_currency', 'EUR')->get(route('hosting.shared'))->assertOk()
+        $this->withUnencryptedCookie('eh_currency', 'EUR')->get(route('hosting.shared'))->assertOk()
             ->assertSee('data-currency="EUR"', false)
             ->assertSee('"priceCurrency":"INR"', false); // JSON-LD stays in the default currency: one stable price for crawlers
 
@@ -63,15 +63,15 @@ class CurrencyTest extends BillingTestCase
         $this->get(route('hosting.cloud').'?currency=eur')->assertSee('data-currency="EUR"', false)->assertSee($eur);
         $this->assertSame('EUR', session('currency'));
 
-        $this->get(route('currency.switch', 'eur'))->assertRedirect()->assertCookie('ah_currency', 'EUR', false);
+        $this->get(route('currency.switch', 'eur'))->assertRedirect()->assertCookie('eh_currency', 'EUR', false);
     }
 
     public function test_cart_prices_follow_eur_without_gst(): void
     {
         $user = User::factory()->create();
-        $this->withUnencryptedCookie('ah_currency', 'EUR');
+        $this->withUnencryptedCookie('eh_currency', 'EUR');
         $this->withPlanInCart($user);
-        $quote = app(PricingService::class)->quote('shared-plus', 'annually', 'EUR');
+        $quote = app(PricingService::class)->quote('shared-boost', 'annually', 'EUR');
 
         $this->get(route('cart.index'))->assertOk()
             ->assertSee(app(PricingService::class)->format($quote['price'], 'EUR', 2))
@@ -86,9 +86,9 @@ class CurrencyTest extends BillingTestCase
         $this->assertSame('stripe', array_key_first(app(GatewayManager::class)->forCurrency('EUR')));
         $this->assertArrayNotHasKey('razorpay', app(GatewayManager::class)->forCurrency('EUR'));
 
-        $this->withUnencryptedCookie('ah_currency', 'EUR');
+        $this->withUnencryptedCookie('eh_currency', 'EUR');
         $this->withPlanInCart(User::factory()->billedAbroad('DE')->create());
-        $eur = app(PricingService::class)->quote('shared-plus', 'annually', 'EUR');
+        $eur = app(PricingService::class)->quote('shared-boost', 'annually', 'EUR');
 
         $this->get(route('checkout'))->assertOk()->assertSee('IGST 0% (export of services)')->assertSee('Stripe');
         $this->post(route('checkout.store'), ['gateway' => 'stripe', 'terms' => '1'])
@@ -103,7 +103,7 @@ class CurrencyTest extends BillingTestCase
 
     public function test_abroad_without_a_euro_choice_is_billed_in_usd(): void
     {
-        $this->withUnencryptedCookie('ah_currency', 'INR');
+        $this->withUnencryptedCookie('eh_currency', 'INR');
         $this->withPlanInCart(User::factory()->billedAbroad('FR')->create());
 
         $this->get(route('checkout'))->assertOk()->assertSee('Billed in USD');
@@ -114,7 +114,7 @@ class CurrencyTest extends BillingTestCase
 
     public function test_an_indian_address_is_always_billed_in_inr_with_gst(): void
     {
-        $this->withUnencryptedCookie('ah_currency', 'EUR');
+        $this->withUnencryptedCookie('eh_currency', 'EUR');
         $this->withPlanInCart(User::factory()->billedIn('07')->create());
 
         $this->get(route('checkout'))->assertOk()->assertSee('Billed in INR');

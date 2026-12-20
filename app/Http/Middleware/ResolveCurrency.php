@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Decides the visitor's currency, in priority order:
- *   ?currency=USD  ->  ah_currency cookie (written by the JS switcher)  ->  session
+ *   ?currency=USD  ->  eh_currency cookie (written by the JS switcher)  ->  session
  *   ->  visitor country on a first visit (CF-IPCountry etc.: India -> INR, elsewhere -> USD)  ->  default (DB).
  * The result is mirrored to the session (used by cart/checkout) and shared with all views.
  */

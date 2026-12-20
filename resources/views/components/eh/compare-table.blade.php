@@ -23,5 +23,5 @@
       @endforeach
     </tbody>
   </table></div>
-  @if ($note)<p class="fineprint center">{{ \App\Support\Copy::html($note) }}</p>@endif
+  @if ($note)<p class="fineprint center"><x-eh.text :value="$note" /></p>@endif
 </div></section>

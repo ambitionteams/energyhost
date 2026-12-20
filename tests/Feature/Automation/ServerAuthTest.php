@@ -91,12 +91,12 @@ class ServerAuthTest extends BillingTestCase
     public function test_one_click_cpanel_login_works_with_root_password_auth(): void
     {
         $server = $this->whm(['auth_type' => 'password', 'credentials' => 'R00t-Secret!']);
-        HostingPlan::where('slug', 'shared-plus')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
+        HostingPlan::where('slug', 'shared-boost')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
         $user = User::factory()->billedIn()->create();
         $service = Service::create([
-            'user_id' => $user->id, 'plan_slug' => 'shared-plus', 'group' => 'shared', 'cycle' => 'annually', 'domain' => 'myshop.in',
+            'user_id' => $user->id, 'plan_slug' => 'shared-boost', 'group' => 'shared', 'cycle' => 'annually', 'domain' => 'myshop.in',
             'status' => 'active', 'currency' => 'INR', 'server_id' => $server->id, 'username' => 'myshop',
-            'recurring_amount' => app(PricingService::class)->quote('shared-plus', 'annually', 'INR')['renewal'], 'next_due_at' => now()->addYear(),
+            'recurring_amount' => app(PricingService::class)->quote('shared-boost', 'annually', 'INR')['renewal'], 'next_due_at' => now()->addYear(),
         ]);
         Http::fake(['*create_user_session*' => Http::response(['metadata' => ['result' => 1], 'data' => ['url' => 'https://web1.example.net:2083/cpsess9/login/?session=y']])]);
 
@@ -115,9 +115,9 @@ class ServerAuthTest extends BillingTestCase
         $this->assertSame(['da_pro', 'da_starter'], $da->fresh()->packages);
         Http::assertSent(fn (HttpRequest $r) => $r->header('Authorization') === ['Basic '.base64_encode('admin:LOGINKEY')]);
 
-        $plan = HostingPlan::where('slug', 'shared-plus')->firstOrFail();
+        $plan = HostingPlan::where('slug', 'shared-boost')->firstOrFail();
         $plan->update(['server_module' => 'directadmin', 'server_package' => 'da_pro']);
-        $other = HostingPlan::where('slug', 'shared-starter')->firstOrFail();
+        $other = HostingPlan::where('slug', 'shared-spark')->firstOrFail();
         $other->update(['server_module' => null, 'server_package' => null]);
 
         $page = $this->get(route('admin.pricing'))->assertOk();
@@ -133,6 +133,6 @@ class ServerAuthTest extends BillingTestCase
         $managed = StaffRole::where('slug', 'managed')->firstOrFail();
         $this->actingAs(User::factory()->create(['role' => $managed->legacyRole(), 'staff_role_id' => $managed->id]))
             ->post(route('admin.servers.packages', $da))->assertForbidden();
-        $this->assertSame('directadmin', app(Provisioner::class)->automation(Service::make(['plan_slug' => 'shared-plus']))['module']);
+        $this->assertSame('directadmin', app(Provisioner::class)->automation(Service::make(['plan_slug' => 'shared-boost']))['module']);
     }
 }

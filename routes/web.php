@@ -43,7 +43,7 @@ foreach (config('ambition_pricing.groups') as $group => $meta) {
     }
 }
 
-// URLs of the live WHMCS-era site (ambitionhost.in/*.php, /user/*) → 301 to the matching page here (config: ambition.live_redirects).
+// URLs of the original PHP EnergyHost site (*.php) → 301 to the matching page here (config: ambition.live_redirects).
 foreach (config('ambition.live_redirects') as $i => [$path, $route, $anchor]) {
     Route::get($path, fn () => redirect(route($route).($anchor ? "#{$anchor}" : ''), 301))->name("legacy.live.{$i}");
 }

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Mail;
 
 class ClientAreaTest extends BillingTestCase
 {
-    private function activeService(User $user, string $slug = 'shared-starter', string $cycle = 'annually', ?\DateTimeInterface $due = null): Service
+    private function activeService(User $user, string $slug = 'shared-spark', string $cycle = 'annually', ?\DateTimeInterface $due = null): Service
     {
         return Service::create([
             'user_id' => $user->id, 'plan_slug' => $slug, 'group' => app(PricingService::class)->plan($slug)['group'], 'cycle' => $cycle,
@@ -112,19 +112,19 @@ class ClientAreaTest extends BillingTestCase
     {
         $user = User::factory()->billedIn()->create();
         $pricing = app(PricingService::class);
-        $service = $this->activeService($user, 'shared-starter', 'annually', now()->addMonths(6));
+        $service = $this->activeService($user, 'shared-spark', 'annually', now()->addMonths(6));
         $options = app(BillingService::class)->upgradeOptions($service);
 
-        $this->assertArrayHasKey('shared-plus', $options);
-        $diff = $pricing->quote('shared-plus', 'annually', 'INR')['renewal'] - $pricing->quote('shared-starter', 'annually', 'INR')['renewal'];
-        $this->assertEqualsWithDelta($diff / 2, $options['shared-plus']['charge'], $diff * 0.02); // about half the term left
+        $this->assertArrayHasKey('shared-boost', $options);
+        $diff = $pricing->quote('shared-boost', 'annually', 'INR')['renewal'] - $pricing->quote('shared-spark', 'annually', 'INR')['renewal'];
+        $this->assertEqualsWithDelta($diff / 2, $options['shared-boost']['charge'], $diff * 0.02); // about half the term left
 
-        $this->actingAs($user)->post(route('dashboard.services.upgrade', $service), ['plan' => 'shared-plus'])->assertRedirect();
+        $this->actingAs($user)->post(route('dashboard.services.upgrade', $service), ['plan' => 'shared-boost'])->assertRedirect();
         $invoice = Invoice::sole();
         $this->post(route('invoices.test.complete', $invoice), ['outcome' => 'success']);
 
-        $this->assertSame('shared-plus', $service->fresh()->plan_slug);
-        $this->post(route('dashboard.services.upgrade', $service), ['plan' => 'vps-dev-usa-spark'])->assertSessionHas('error'); // other group
+        $this->assertSame('shared-boost', $service->fresh()->plan_slug);
+        $this->post(route('dashboard.services.upgrade', $service), ['plan' => 'vps-volt'])->assertSessionHas('error'); // other group
     }
 
     public function test_domain_manager_nameservers_auto_renew_epp_and_renewal(): void

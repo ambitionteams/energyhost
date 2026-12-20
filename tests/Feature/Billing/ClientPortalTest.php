@@ -14,7 +14,7 @@ use App\Services\Pricing\PricingService;
 /** The client portal shell, dashboard KPIs, global search, the order page and "Pay all". */
 class ClientPortalTest extends BillingTestCase
 {
-    private function service(User $user, string $slug = 'shared-starter', array $attrs = []): Service
+    private function service(User $user, string $slug = 'shared-spark', array $attrs = []): Service
     {
         $pricing = app(PricingService::class);
 
@@ -72,7 +72,7 @@ class ClientPortalTest extends BillingTestCase
         $user = User::factory()->billedIn()->create();
         $billing = app(BillingService::class);
         $a = $billing->renewService($this->service($user));
-        $b = $billing->renewService($this->service($user, 'shared-plus', ['domain' => 'second.in']));
+        $b = $billing->renewService($this->service($user, 'shared-boost', ['domain' => 'second.in']));
         $this->assertNull($a->number);
 
         $this->actingAs($user)->post(route('dashboard.invoices.pay-all'))->assertRedirect();
@@ -103,7 +103,7 @@ class ClientPortalTest extends BillingTestCase
         $user = User::factory()->billedIn()->create();
         $billing = app(BillingService::class);
         $a = $billing->renewService($this->service($user));
-        $billing->renewService($this->service($user, 'shared-plus', ['domain' => 'second.in']));
+        $billing->renewService($this->service($user, 'shared-boost', ['domain' => 'second.in']));
         $mass = $billing->massPay($user, 'INR');
 
         $billing->markPaid($a, 'test', 'pay_direct', (float) $a->total, 'INR');
@@ -126,7 +126,7 @@ class ClientPortalTest extends BillingTestCase
         $owner = User::factory()->billedIn()->create();
         $billing = app(BillingService::class);
         $billing->renewService($this->service($owner));
-        $billing->renewService($this->service($owner, 'shared-plus', ['domain' => 'second.in']));
+        $billing->renewService($this->service($owner, 'shared-boost', ['domain' => 'second.in']));
         $mass = $billing->massPay($owner, 'INR');
 
         $this->actingAs(User::factory()->billedIn()->create())->get(route('dashboard.invoices.show', $mass))->assertNotFound();

@@ -26,7 +26,7 @@ use Tests\Feature\Billing\BillingTestCase;
  */
 class VpsProvisioningTest extends BillingTestCase
 {
-    private const PLAN = 'vps-dev-in-launch'; // 2 vCPU, 3 GB RAM, 60 GB SSD, India
+    private const PLAN = 'vps-volt'; // 2 vCPU, 4 GB RAM, 80 GB NVMe, India
 
     private function automate(string $package = '7'): void
     {
@@ -183,8 +183,8 @@ class VpsProvisioningTest extends BillingTestCase
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/nodes/pve1/qemu/9000/clone') && $r['newid'] === 123 && $r['full'] === 1
             && $r['storage'] === 'local-lvm' && $r['name'] === 'server.myshop.in' && $r->header('Authorization')[0] === 'PVEAPIToken=root@pam!portal=uuid');
         Http::assertSent(fn (HttpRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/nodes/pve1/qemu/123/config')
-            && $r['cores'] === 2 && $r['memory'] === 3072 && $r['ciuser'] === 'root' && filled($r['cipassword']));
-        Http::assertSent(fn (HttpRequest $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/nodes/pve1/qemu/123/resize') && $r['size'] === '60G' && $r['disk'] === 'scsi0');
+            && $r['cores'] === 2 && $r['memory'] === 4096 && $r['ciuser'] === 'root' && filled($r['cipassword']));
+        Http::assertSent(fn (HttpRequest $r) => $r->method() === 'PUT' && str_ends_with($r->url(), '/nodes/pve1/qemu/123/resize') && $r['size'] === '80G' && $r['disk'] === 'scsi0');
         Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/nodes/pve1/qemu/123/status/start'));
     }
 
@@ -279,7 +279,7 @@ class VpsProvisioningTest extends BillingTestCase
 
     public function test_whm_createacct_request_shape_and_failure_back_to_pending(): void
     {
-        HostingPlan::where('slug', 'shared-plus')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
+        HostingPlan::where('slug', 'shared-boost')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
         Server::create(['name' => 'Mumbai 1', 'module' => 'cpanel', 'hostname' => 'web1.example.net', 'username' => 'root', 'credentials' => 'WHMTOKEN', 'is_active' => true]);
         Http::fake([
             'web1.example.net:2087/json-api/createacct*' => Http::sequence()
@@ -287,7 +287,7 @@ class VpsProvisioningTest extends BillingTestCase
                 ->push(['metadata' => ['result' => 1, 'reason' => 'Account Creation Ok'], 'data' => ['ip' => '198.51.100.2']]),
         ]);
         $user = User::factory()->billedIn()->create();
-        $service = Service::create(['user_id' => $user->id, 'plan_slug' => 'shared-plus', 'group' => 'shared', 'cycle' => 'annually', 'domain' => 'myshop.in',
+        $service = Service::create(['user_id' => $user->id, 'plan_slug' => 'shared-boost', 'group' => 'shared', 'cycle' => 'annually', 'domain' => 'myshop.in',
             'status' => 'active', 'currency' => 'INR', 'recurring_amount' => 999, 'activated_at' => now()]);
 
         $this->assertFalse(app(Provisioner::class)->create($service));

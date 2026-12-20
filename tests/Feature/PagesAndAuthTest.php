@@ -21,13 +21,11 @@ class PagesAndAuthTest extends TestCase
     {
         $pricing = app(\App\Services\Pricing\PricingService::class);
         foreach (array_keys(config('ambition_pricing.groups')) as $group) {
-            if ($group === 'ai') { // AI Hosting page retired (owner, 2026-12-12): /ai-hosting 301s to the AI Agent VPS page
-                $this->assertNull($pricing->groupUrl($group));
-                continue;
-            }
             $res = $this->get($pricing->groupUrl($group))->assertOk();
             foreach (config("ambition_pricing.plans.{$group}") as $plan) {
-                $res->assertSee($plan['name']);
+                // AI agent plans are sold on each agent's own page (/n8n-hosting, /hermes-hosting, /openclaw-hosting).
+                $page = $group === 'agent' ? $this->get(route('hosting.agent.'.explode('-', $plan['slug'])[1])) : $res;
+                $page->assertSee($plan['name']);
             }
             $res->assertSee('data-amounts', false);
         }
@@ -36,9 +34,9 @@ class PagesAndAuthTest extends TestCase
     public function test_homepage_has_search_plans_and_no_whmcs_links(): void
     {
         $html = $this->get('/')->assertOk()
-            ->assertSee('data-domain-search', false)
-            ->assertSee('Choose your hosting plan')
-            ->assertSee('₹59')                       // Premium Starter monthly (live price), from PricingService
+            ->assertSee(route('domains.search'), false)
+            ->assertSee('₹39')                       // Spark monthly (live price), from PricingService
+            ->assertSee('data-amounts', false)
             ->getContent();
 
         $this->assertDoesNotMatchRegularExpression('/cart\.php|clientarea\.php|whmcs/i', $html);
@@ -46,7 +44,7 @@ class PagesAndAuthTest extends TestCase
 
     public function test_domains_page_lists_every_tld(): void
     {
-        $res = $this->get(route('domains.index', ['domain' => 'mybrand']))->assertOk()->assertSee('data-autorun', false);
+        $res = $this->get(route('domains.index'))->assertOk()->assertSee(route('domains.search'), false);
         foreach (array_keys(config('ambition_pricing.tlds')) as $tld) {
             $res->assertSee('data-tld-row="'.$tld.'"', false);
         }
@@ -60,7 +58,7 @@ class PagesAndAuthTest extends TestCase
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'wrong'])->assertSessionHasErrors('email');
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'secret-pass'])->assertRedirect(route('dashboard'));
         $this->get(route('dashboard'))->assertOk()->assertSee($user->name);
-        $this->get('/')->assertSee('Client area');
+        $this->get('/')->assertSee('My account')->assertDontSee('>Log in<', false);
         $this->post(route('logout'))->assertRedirect(route('home'));
         $this->assertGuest();
     }

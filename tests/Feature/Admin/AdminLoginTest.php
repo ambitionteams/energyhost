@@ -58,7 +58,7 @@ class AdminLoginTest extends BillingTestCase
 
         $this->actingAs($billing)->put($url, ['admin_path' => 'team-desk'])->assertForbidden();
 
-        foreach (['Bad Path', 'ab', 'hosting', 'cart', 'login', '-desk'] as $bad) {
+        foreach (['Bad Path', 'ab', 'shared-hosting', 'cart', 'login', '-desk'] as $bad) {
             $this->actingAs($admin)->put($url, ['admin_path' => $bad])->assertSessionHasErrors('admin_path');
         }
         $this->assertNull(SiteSetting::where('key', 'admin_path')->value('value'));

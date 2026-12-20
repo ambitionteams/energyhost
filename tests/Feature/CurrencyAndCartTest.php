@@ -27,7 +27,7 @@ class CurrencyAndCartTest extends TestCase
             ->assertOk()
             ->assertSee('data-currency="INR"', false)
             ->assertSee($inr)              // cheapest premium plan, per month
-            ->assertSee('+18% GST');
+            ->assertSee('+ GST');
     }
 
     public function test_cookie_switches_currency_server_side(): void
@@ -36,7 +36,7 @@ class CurrencyAndCartTest extends TestCase
         $slug = $pricing->cheapestPlan('shared');
         $usd = $pricing->format($pricing->quote($slug, $pricing->defaultCycle($slug), 'USD')['per_unit'], 'USD');
 
-        $this->withUnencryptedCookie('ah_currency', 'USD')
+        $this->withUnencryptedCookie('eh_currency', 'USD')
             ->get(route('hosting.shared'))
             ->assertSee('data-currency="USD"', false)
             ->assertSee($usd);
@@ -46,7 +46,7 @@ class CurrencyAndCartTest extends TestCase
     {
         $this->get(route('currency.switch', 'usd'))
             ->assertRedirect()
-            ->assertCookie('ah_currency', 'USD', false)
+            ->assertCookie('eh_currency', 'USD', false)
             ->assertSessionHas('currency', 'USD');
 
         $this->get(route('currency.switch', 'GBP'))->assertNotFound();
@@ -54,19 +54,19 @@ class CurrencyAndCartTest extends TestCase
 
     public function test_add_plan_to_cart_uses_server_price(): void
     {
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'ai-builder', 'cycle' => 'annually'])
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-boost', 'cycle' => 'annually', 'price' => 1])
             ->assertRedirect(route('cart.index'));
 
         $this->get(route('cart.index'))
             ->assertOk()
-            ->assertSee('AI Hosting')->assertSee('AI Builder')
-            ->assertSee('₹27,588.00');   // 2,299 x 12
+            ->assertSee('Shared Hosting · Boost')
+            ->assertSee('₹1,188.00');   // 99 x 12, the posted price is ignored
     }
 
     public function test_cart_rejects_unknown_plan_and_cycle(): void
     {
         $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'nope'])->assertSessionHasErrors('slug');
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'workspace-business', 'cycle' => 'monthly'])->assertSessionHasErrors('cycle');
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-boost', 'cycle' => 'triennially'])->assertSessionHasErrors('cycle');
     }
 
     public function test_add_domain_to_cart(): void
@@ -74,7 +74,7 @@ class CurrencyAndCartTest extends TestCase
         $this->postJson(route('cart.add'), ['type' => 'domain', 'domain' => 'https://www.MyBrand.co.in/', 'years' => 2])
             ->assertOk()->assertJson(['count' => 1]);
 
-        $this->get(route('cart.index'))->assertSee('mybrand.co.in')->assertSee('₹1,248'); // 599 + 649 (live .co.in register + renew)
+        $this->get(route('cart.index'))->assertSee('mybrand.co.in')->assertSee('₹1,714'); // 791 + 923 (.co.in register + renew)
     }
 
     public function test_domain_check_uses_rdap(): void

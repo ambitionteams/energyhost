@@ -1,28 +1,17 @@
 @extends('layouts.app', ['title' => 'Checkout: billing address', 'noindex' => true])
 
 @section('content')
-<section class="bg-cloud px-4 py-10 sm:py-14">
-    <div class="mx-auto max-w-3xl">
-        <x-checkout-steps current="address" />
-        <div class="mt-6 rounded-xl border border-line-sky bg-paper shadow-[var(--shadow-card)]">
-            <div class="flex gap-4 border-b border-line-sky p-6 sm:p-8">
-                <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-cobalt-tint text-cobalt ring-1 ring-inset ring-cobalt/10" aria-hidden="true"><x-lucide name="receipt-text" class="size-5.5" /></span>
-                <div>
-                    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Billing address</h1>
-                    <p class="mt-1.5">Printed on your GST invoice. Your country sets the billing currency (rupees in India; US dollars elsewhere, or euros if you chose EUR) and your state decides how GST is split.</p>
-                </div>
-            </div>
-            <form method="POST" action="{{ route('checkout.address') }}" novalidate>
-                @csrf
-                <div class="p-6 sm:p-8">
-                    <x-form.billing-fields :user="$user" />
-                </div>
-                <div class="flex flex-wrap items-center gap-4 rounded-b-xl border-t border-line-sky bg-ice/60 px-6 py-4 sm:px-8">
-                    <x-ui.button variant="primary" size="lg" icon-right="arrow-right">Continue to review</x-ui.button>
-                    <x-ui.button :href="route('cart.index')" variant="ghost" icon="arrow-left">Back to cart</x-ui.button>
-                </div>
-            </form>
-        </div>
+<section class="section-tight"><div class="wrap" style="max-width:900px">
+  <p class="eyebrow" style="margin-top:24px">Step 2 of 3 · Billing address</p>
+  <h1 style="font-size:clamp(30px,4vw,42px);margin:14px 0 8px">Billing address</h1>
+  <p class="lead" style="margin-bottom:20px">Printed on your GST invoice. Your country sets the billing currency (rupees in India; US dollars elsewhere, or euros if you chose EUR) and your state decides how GST is split.</p>
+  <form method="POST" action="{{ route('checkout.address') }}" class="panel" novalidate>
+    @csrf
+    <x-eh.billing-fields :user="$user" />
+    <div class="hero-ctas" style="margin-top:24px">
+      <button class="btn btn-lime" type="submit">Continue to review</button>
+      <a class="btn btn-outline" href="{{ route('cart.index') }}">Back to cart</a>
     </div>
-</section>
+  </form>
+</div></section>
 @endsection

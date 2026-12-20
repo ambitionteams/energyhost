@@ -61,7 +61,7 @@
       @if (count($currencies) > 1)
       <div class="eh-cur" role="radiogroup" aria-label="Currency">
         @foreach ($currencies as $code => $c)
-          <a href="{{ route('currency.switch', $code) }}" role="radio" data-currency-option="{{ $code }}" aria-checked="{{ $code === $current ? 'true' : 'false' }}" tabindex="{{ $code === $current ? '0' : '-1' }}" aria-label="{{ $c['name'] }}" title="Show prices in {{ $c['name'] }}">{{ $c['symbol'] }} {{ $code }}</a>
+          <a href="{{ route('currency.switch', $code) }}" role="radio" data-currency-option="{{ $code }}" aria-checked="{{ $code === $current ? 'true' : 'false' }}" tabindex="{{ $code === $current ? '0' : '-1' }}" aria-label="{{ $c['name'] }} ({{ $code }})" title="Show prices in {{ $c['name'] }}">{{ $c['symbol'] }} {{ $code }}</a>
         @endforeach
       </div>
       @endif
@@ -89,7 +89,7 @@
         <x-eh.logo />
         <span>{{ $brand }}</span>
       </a>
-      <p class="footer-pitch">{{ Copy::text(config('energyhost.footer.pitch')) }}</p>
+      <p class="footer-pitch">{{ config('ambition.tagline') }}</p>
       <div class="footer-help">
         <a class="btn btn-lime" href="{{ route('contact') }}" data-open-chat><span class="ehc-dot"></span>Live chat, day and night</a>
         <a class="footer-mail" href="mailto:{{ config('ambition.contact.support_email') }}">{{ config('ambition.contact.support_email') }}</a>

@@ -57,9 +57,9 @@ class BillingBlueprintTest extends BillingTestCase
     private function service(User $user, array $attrs = []): Service
     {
         return Service::create($attrs + [
-            'user_id' => $user->id, 'plan_slug' => 'shared-plus', 'group' => 'shared', 'cycle' => 'annually',
+            'user_id' => $user->id, 'plan_slug' => 'shared-boost', 'group' => 'shared', 'cycle' => 'annually',
             'domain' => 'myshop.in', 'status' => 'active', 'currency' => 'INR',
-            'recurring_amount' => app(PricingService::class)->quote('shared-plus', 'annually', 'INR')['renewal'],
+            'recurring_amount' => app(PricingService::class)->quote('shared-boost', 'annually', 'INR')['renewal'],
             'activated_at' => Carbon::parse(self::DUE)->subYear(), 'next_due_at' => Carbon::parse(self::DUE.' 09:30'),
         ]);
     }

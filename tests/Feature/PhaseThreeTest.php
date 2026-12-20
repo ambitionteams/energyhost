@@ -22,23 +22,25 @@ class PhaseThreeTest extends TestCase
 
     public function test_dedicated_product_pages_render_their_signature_sections(): void
     {
-        $this->get('/hosting/shared')->assertOk()->assertSee('Built on the stack serious hosts use')->assertSee('Free migration in three steps');
-        $this->get('/hosting/wordpress')->assertOk()->assertSee('LiteSpeed Cache, preconfigured')->assertSee('Staging with one-click push');
-        $this->get('/hosting/vps')->assertOk()->assertSee('data-vps-picker', false)->assertSee('VPS specifications')->assertSee('data-vps-series', false)->assertSee('Titan');
-        $this->get('/email')->assertOk()->assertSee('data-mail-calc', false)->assertSee('_dmarc');
-        $this->get('/ssl')->assertStatus(301)->assertRedirect(route('home'));
+        $this->get(route('hosting.shared'))->assertOk()->assertSee('Your site live in three steps')->assertSee('Shared hosting questions')->assertSee('data-billing', false);
+        $this->get(route('hosting.cloud'))->assertOk()->assertSee('Live on Cloud in three steps')->assertSee('Cloud hosting questions');
+        $this->get(route('hosting.agent'))->assertOk()->assertSee('From order to a working agent')->assertSee('AI agent hosting questions');
+        foreach (['hosting.vps' => 'Thunder', 'hosting.agent.n8n' => 'n8n Thunder', 'hosting.agent.hermes' => 'Hermes Agent Thunder', 'hosting.agent.openclaw' => 'OpenClaw Thunder'] as $route => $plan) {
+            $this->get(route($route))->assertOk()->assertSee('Full root access')->assertSee($plan)->assertSee(route('cart.add'), false);
+        }
     }
 
     public function test_old_urls_redirect_permanently(): void
     {
-        $this->get('/shared-hosting')->assertStatus(301)->assertRedirect(route('hosting.shared'));
-        $this->get('/cloud-hosting')->assertStatus(301)->assertRedirect(route('hosting.cloud'));
-        $this->get('/business-email')->assertStatus(301)->assertRedirect(route('email'));
+        $this->get('/shared-hosting.php')->assertStatus(301)->assertRedirect(route('hosting.shared'));
+        $this->get('/cloud-hosting.php')->assertStatus(301)->assertRedirect(route('hosting.cloud'));
+        $this->get('/n8n-hosting.php')->assertStatus(301)->assertRedirect(route('hosting.agent.n8n'));
+        $this->get('/domain-transfer.php')->assertStatus(301)->assertRedirect(route('domains.transfer'));
     }
 
     public function test_domain_transfer_requires_epp_and_stores_it_encrypted(): void
     {
-        $this->get(route('domains.transfer'))->assertOk()->assertSee('EPP / authorisation code');
+        $this->get(route('domains.transfer'))->assertOk()->assertSee('EPP / auth code');
 
         $this->from(route('domains.transfer'))
             ->post(route('cart.add'), ['type' => 'domain', 'action' => 'transfer', 'domain' => 'mybrand.in'])
@@ -53,7 +55,7 @@ class PhaseThreeTest extends TestCase
         $this->assertNotSame('Ab3#xYz9!', $raw[$id]['epp']);                 // encrypted at rest
         $this->assertSame('Ab3#xYz9!', app(Cart::class)->eppCode($id));
 
-        $this->get(route('cart.index'))->assertSee('mybrand.in')->assertSee('Transfer, EPP code received')->assertSee('₹679')->assertDontSee('Ab3#xYz9!');
+        $this->get(route('cart.index'))->assertSee('mybrand.in')->assertSee('Transfer, EPP code received')->assertSee('₹967')->assertDontSee('Ab3#xYz9!');
     }
 
     public function test_contact_form_validates_stores_and_notifies(): void
@@ -73,7 +75,7 @@ class PhaseThreeTest extends TestCase
         $this->assertSame('27ABCDE1234F1Z5', $inquiry->gstin);
         Mail::assertSent(InquiryReceived::class, fn ($m) => $m->inquiry->is($inquiry) && $m->hasReplyTo('priya@example.in'));
 
-        $this->get(route('contact'))->assertSee('Thanks, Priya.')->assertSee('#'.$inquiry->id);
+        $this->get(route('contact'))->assertSee('Thanks, Priya, we have your message.')->assertSee('#'.$inquiry->id);
     }
 
     public function test_contact_honeypot_drops_bots_silently(): void
@@ -88,10 +90,10 @@ class PhaseThreeTest extends TestCase
     {
         $xml = $this->get('/sitemap.xml')->assertOk()->assertHeader('Content-Type', 'application/xml; charset=UTF-8')->getContent();
 
-        foreach (['/', '/hosting/shared', '/hosting/vps', '/ai-hosting', '/email', '/domains', '/domains/transfer', '/contact', '/privacy'] as $path) {
+        foreach (['/', '/shared-hosting', '/cloud-hosting', '/vps-hosting', '/ai-agents', '/n8n-hosting', '/domains', '/domains/transfer', '/contact', '/privacy'] as $path) {
             $this->assertStringContainsString('<loc>'.url($path).'</loc>', $xml, $path);
         }
-        foreach (['/cart', '/login', '/dashboard', '/domains/check', '/shared-hosting'] as $path) {
+        foreach (['/cart', '/login', '/dashboard', '/domains/check', '/domains/search', '/shared-hosting.php'] as $path) {
             $this->assertStringNotContainsString('<loc>'.url($path).'</loc>', $xml, $path);
         }
         $this->assertStringStartsWith('<?xml version="1.0" encoding="UTF-8"?>', $xml);
@@ -105,9 +107,9 @@ class PhaseThreeTest extends TestCase
 
     public function test_seo_meta_and_structured_data(): void
     {
-        $html = $this->get('/hosting/shared')->assertOk()->getContent();
+        $html = $this->get('/shared-hosting')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<link rel="canonical" href="'.url('/hosting/shared').'">', $html);
+        $this->assertStringContainsString('<link rel="canonical" href="'.url('/shared-hosting').'">', $html);
         $this->assertStringContainsString('property="og:image" content="'.asset('images/og-default.png').'"', $html);
         $this->assertStringContainsString('name="twitter:card" content="summary_large_image"', $html);
 
@@ -119,7 +121,7 @@ class PhaseThreeTest extends TestCase
 
         $product = collect($m[1])->map(fn ($j) => json_decode($j, true))->firstWhere('@type', 'Product');
         $this->assertSame('INR', $product['offers']['priceCurrency']);
-        $this->assertEquals(59, $product['offers']['lowPrice']);   // from PricingService, never hardcoded
+        $this->assertEquals(39, $product['offers']['lowPrice']);   // from PricingService, never hardcoded
 
         $this->get(route('cart.index'))->assertSee('<meta name="robots" content="noindex">', false);
     }

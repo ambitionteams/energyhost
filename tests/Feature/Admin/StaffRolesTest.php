@@ -188,7 +188,7 @@ class StaffRolesTest extends BillingTestCase
     {
         $node = VpsNode::create(['name' => 'Mumbai KVM 1', 'driver' => 'simulator', 'hostname' => 'kvm1.example.net', 'credentials' => [],
             'verify_tls' => true, 'location' => 'Mumbai, India', 'is_active' => true, 'os_templates' => ['debian-12' => 'debian-12-x86_64']]);
-        $plan = 'vps-dev-in-launch';
+        $plan = 'vps-thunder';
         $service = Service::create(['user_id' => User::factory()->billedIn()->create()->id, 'plan_slug' => $plan, 'group' => 'vps', 'cycle' => 'monthly',
             'domain' => 'server.myshop.in', 'status' => 'active', 'activated_at' => now(), 'currency' => 'INR', 'vps_node_id' => $node->id, 'vm_id' => '101',
             'recurring_amount' => app(PricingService::class)->quote($plan, 'monthly', 'INR')['renewal']]);

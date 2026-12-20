@@ -27,8 +27,8 @@ class AutomationTest extends BillingTestCase
 {
     private function whm(): Server
     {
-        HostingPlan::where('slug', 'shared-plus')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
-        HostingPlan::where('slug', 'shared-starter')->update(['server_module' => 'cpanel', 'server_package' => 'ah_starter']);
+        HostingPlan::where('slug', 'shared-boost')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
+        HostingPlan::where('slug', 'shared-spark')->update(['server_module' => 'cpanel', 'server_package' => 'ah_starter']);
 
         return Server::create([
             'name' => 'Mumbai 1', 'module' => 'cpanel', 'hostname' => 'web1.example.net', 'username' => 'root',
@@ -54,9 +54,9 @@ class AutomationTest extends BillingTestCase
         $pricing = app(PricingService::class);
 
         return Service::create($attrs + [
-            'user_id' => $user->id, 'plan_slug' => 'shared-plus', 'group' => 'shared', 'cycle' => 'annually',
+            'user_id' => $user->id, 'plan_slug' => 'shared-boost', 'group' => 'shared', 'cycle' => 'annually',
             'domain' => 'myshop.in', 'status' => 'active', 'currency' => 'INR',
-            'recurring_amount' => $pricing->quote('shared-plus', 'annually', 'INR')['renewal'],
+            'recurring_amount' => $pricing->quote('shared-boost', 'annually', 'INR')['renewal'],
             'activated_at' => now()->subMonths(11), 'next_due_at' => now()->addDays(10),
         ]);
     }
@@ -180,16 +180,16 @@ class AutomationTest extends BillingTestCase
         $pricing = app(PricingService::class);
 
         $this->actingAs($user)->get(route('dashboard.services.show', $service))->assertSee('Downgrade');
-        $this->post(route('dashboard.services.downgrade', $service), ['plan' => 'shared-pro'])->assertSessionHas('error');
-        $this->post(route('dashboard.services.downgrade', $service), ['plan' => 'shared-starter'])->assertSessionHas('status');
-        $this->assertSame('shared-starter', $service->fresh()->pending_plan_slug);
+        $this->post(route('dashboard.services.downgrade', $service), ['plan' => 'shared-power'])->assertSessionHas('error');
+        $this->post(route('dashboard.services.downgrade', $service), ['plan' => 'shared-spark'])->assertSessionHas('status');
+        $this->assertSame('shared-spark', $service->fresh()->pending_plan_slug);
 
         $invoice = app(BillingService::class)->renewService($service->fresh());
-        $this->assertEquals($pricing->quote('shared-starter', 'annually', 'INR')['renewal'], (float) $invoice->subtotal);
+        $this->assertEquals($pricing->quote('shared-spark', 'annually', 'INR')['renewal'], (float) $invoice->subtotal);
         $this->post(route('invoices.test.complete', $invoice), ['outcome' => 'success']);
 
         $service->refresh();
-        $this->assertSame('shared-starter', $service->plan_slug);
+        $this->assertSame('shared-spark', $service->plan_slug);
         $this->assertNull($service->pending_plan_slug);
         Http::assertSent(fn (HttpRequest $r) => str_contains($r->url(), 'changepackage') && $r['pkg'] === 'ah_starter');
     }

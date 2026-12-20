@@ -104,27 +104,27 @@ class AdminTest extends BillingTestCase
             'domain' => 'old-client.in', 'status' => 'active', 'activated_at' => now(), 'currency' => 'INR', 'recurring_amount' => 999]);
 
         $this->actingAs($this->staff())->get(route('admin.pricing'))->assertOk()
-            ->assertSee('agent-maple')->assertSee('agency-starter')->assertSee('.co.in')
+            ->assertSee('agent-n8n-volt')->assertSee('cloud-turbo')->assertSee('.co.in')
             ->assertDontSee('reseller-pro')->assertDontSee('ssl-dv')->assertSee('2 old plans no longer sold are hidden here');
 
-        $sold = HostingPlan::whereIn('slug', ['shared-plus', 'agent-maple'])->count();
+        $sold = HostingPlan::whereIn('slug', ['shared-boost', 'agent-n8n-volt'])->count();
         (require database_path('migrations/2026_12_16_000004_remove_retired_plans.php'))->up();
 
         $this->assertNull(HostingPlan::where('slug', 'ssl-dv')->first());
         $this->assertSame(0, DB::table('hosting_plan_prices')->where('hosting_plan_id', $unused->id)->count());
         $this->assertFalse(HostingPlan::where('slug', 'reseller-pro')->sole()->is_active); // kept for its service, off sale
-        $this->assertSame($sold, HostingPlan::whereIn('slug', ['shared-plus', 'agent-maple'])->count());
+        $this->assertSame($sold, HostingPlan::whereIn('slug', ['shared-boost', 'agent-n8n-volt'])->count());
         $this->get(route('admin.pricing'))->assertSee('1 old plan no longer sold is hidden here');
     }
 
     public function test_pricing_grid_updates_plans_tlds_and_the_live_site(): void
     {
         $admin = $this->staff();
-        $plan = HostingPlan::where('slug', 'shared-plus')->first();
+        $plan = HostingPlan::where('slug', 'shared-boost')->first();
         $tld = DomainTld::where('tld', 'in')->first();
 
-        $this->actingAs($admin)->get(route('admin.pricing'))->assertOk()->assertSee('shared-plus')->assertSee('.co.in')
-            ->assertSee('name="plans['.$plan->id.'][prices][INR][annually][price]" value="199"', false);
+        $this->actingAs($admin)->get(route('admin.pricing'))->assertOk()->assertSee('shared-boost')->assertSee('.co.in')
+            ->assertSee('name="plans['.$plan->id.'][prices][INR][annually][price]" value="99"', false);
 
         $this->post(route('admin.pricing.plans', 'shared'), ['plans' => [$plan->id => [
             'name' => 'Business Plus', 'tagline' => 'More sites', 'free_domain' => '.in', 'is_active' => '1', 'is_featured' => '1',
@@ -139,14 +139,14 @@ class AdminTest extends BillingTestCase
         $this->assertSame(['cpu' => '4 cores', 'ram' => '6 GB DDR5'], $plan->resources);
         $this->assertEquals(79 * 12, (float) $plan->prices()->where(['currency_code' => 'INR', 'billing_cycle' => 'annually'])->value('price'));
         $this->assertFalse($plan->prices()->where(['currency_code' => 'INR', 'billing_cycle' => 'monthly'])->exists());
-        $this->assertEquals(79.0, app(PricingService::class)->quote('shared-plus', 'annually', 'INR')['per_unit']);
+        $this->assertEquals(79.0, app(PricingService::class)->quote('shared-boost', 'annually', 'INR')['per_unit']);
 
         $this->post(route('admin.pricing.tlds'), ['tlds' => [$tld->id => ['is_active' => '1', 'prices' => ['INR' => ['register' => '449', 'renew' => '799', 'transfer' => '']]]]])->assertRedirect();
         $this->assertEquals(449.0, app(PricingService::class)->tldPrice('in', 'register', 'INR'));
         $this->assertEquals(449.0, app(PricingService::class)->tldPrice('in', 'transfer', 'INR'));
 
-        $this->post(route('admin.pricing.tlds.add'), ['tld' => '.guru', 'category' => 'new'])->assertRedirect();
-        $this->assertFalse(DomainTld::where('tld', 'guru')->first()->is_active);
+        $this->post(route('admin.pricing.tlds.add'), ['tld' => '.wiki', 'category' => 'new'])->assertRedirect();
+        $this->assertFalse(DomainTld::where('tld', 'wiki')->first()->is_active);
 
         $this->get(route('hosting.shared'))->assertSee('Business Plus');
         $this->assertTrue(AuditLog::where('action', 'pricing.plans_updated')->exists());

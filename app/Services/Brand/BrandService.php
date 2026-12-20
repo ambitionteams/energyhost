@@ -41,6 +41,7 @@ class BrandService
 
     /** config('ambition') as loaded, before any overlay (page copy that names the brand). */
     private ?array $copy = null;
+    private ?array $pages = null;
 
     /** @return array<string, string> saved settings only (empty when the table is missing or empty) */
     public function saved(): array
@@ -83,12 +84,15 @@ class BrandService
     {
         $defaults = $this->defaults();
         $this->copy ??= (array) config('ambition');
+        $this->pages ??= (array) config('energyhost');
 
-        // Page copy in config/ambition.php that names the default brand follows a renamed brand.
+        // Page copy in config/ambition.php and config/energyhost.php that names the default brand follows a renamed brand.
         $brand = $this->saved()['brand_name'] ?? $defaults['brand_name'];
-        config(['ambition' => $brand !== $defaults['brand_name'] && $defaults['brand_name']
-            ? $this->rename($this->copy, (string) $defaults['brand_name'], (string) $brand)
-            : $this->copy]);
+        $renamed = $brand !== $defaults['brand_name'] && $defaults['brand_name'];
+        config([
+            'ambition' => $renamed ? $this->rename($this->copy, (string) $defaults['brand_name'], (string) $brand) : $this->copy,
+            'energyhost' => $renamed ? $this->rename($this->pages, (string) $defaults['brand_name'], (string) $brand) : $this->pages,
+        ]);
 
         foreach (self::FIELDS as $key => [$path, , $type]) {
             $value = $this->saved()[$key] ?? $defaults[$key];

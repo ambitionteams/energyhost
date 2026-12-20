@@ -90,7 +90,7 @@ class ThemeTest extends BillingTestCase
         app(ThemeManager::class)->boot();
         auth()->logout();
         $this->get('/')->assertOk()->assertSee('data-theme="cloud-pro"', false)
-            ->assertSee('hero-light', false)->assertSee(route('cart.add'), false)->assertSee('data-amounts', false);
+            ->assertSee('hero-light', false)->assertSee(route('domains.search'), false)->assertSee('data-amounts', false);
         $this->get(route('hosting.shared'))->assertOk()->assertSee('data-theme="cloud-pro"', false)->assertSee(route('cart.add'), false);
         $this->assertNotNull($price);
 
@@ -98,8 +98,8 @@ class ThemeTest extends BillingTestCase
         $this->actingAs($this->admin())->get(route('admin.dashboard'))->assertOk()->assertDontSee('data-theme="cloud-pro"', false);
 
         // Cart and checkout still price from PricingService.
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-plus', 'cycle' => 'annually'])->assertRedirect(route('cart.index'));
-        $this->get(route('cart.index'))->assertOk()->assertSee(app(\App\Services\Pricing\PricingService::class)->plan('shared-plus')['name']);
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-boost', 'cycle' => 'annually'])->assertRedirect(route('cart.index'));
+        $this->get(route('cart.index'))->assertOk()->assertSee(app(\App\Services\Pricing\PricingService::class)->plan('shared-boost')['name']);
     }
 
     public function test_staff_can_preview_a_theme_and_visitors_cannot(): void
@@ -142,7 +142,7 @@ class ThemeTest extends BillingTestCase
         $this->get(route('admin.themes.screenshot', 'acme-shop'))->assertOk()->assertHeader('Content-Type', 'image/png');
 
         $this->get(route('status').'?preview_theme=acme-shop')->assertOk()
-            ->assertSee('Acme status for AmbitionHost')->assertSee('themes/acme-shop/acme.css', false);
+            ->assertSee('Acme status for EnergyHost')->assertSee('themes/acme-shop/acme.css', false);
 
         // Same slug again needs "Replace"; with it, the theme is upgraded.
         $again = fn () => $this->zip(['theme.json' => $this->manifest(), 'views/pages/status.blade.php' => '<p>v2</p>']);
@@ -215,8 +215,8 @@ class ThemeTest extends BillingTestCase
         $views = array_merge(
             File::allFiles(resource_path('themes/cloud-pro/views')),
             array_map(fn ($p) => new \SplFileInfo(resource_path("views/{$p}")), [
-                'components/plan-card.blade.php', 'components/page-hero.blade.php', 'components/home/hero.blade.php',
-                'components/domain-search.blade.php', 'home.blade.php',
+                'components/eh/hero.blade.php', 'components/eh/page-hero.blade.php', 'components/eh/section-head.blade.php',
+                'components/eh/compare-table.blade.php', 'components/eh/steps.blade.php',
             ]),
         );
         foreach ($views as $file) {
@@ -266,7 +266,7 @@ class ThemeTest extends BillingTestCase
         $this->assertTrue($zip->open($file->getPathname()) === true);
         $this->assertNotFalse($zip->locateName('custom-starter/theme.json'));
         $this->assertNotFalse($zip->locateName('custom-starter/README.md'));
-        $this->assertNotFalse($zip->locateName('custom-starter/views/components/home/hero.blade.php'));
+        $this->assertNotFalse($zip->locateName('custom-starter/views/components/eh/hero.blade.php'));
         $zip->close();
 
         $slug = app(ThemeInstaller::class)->install($file->getPathname());

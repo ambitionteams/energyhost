@@ -49,7 +49,7 @@ $vps = function (string $prefix, ?string $agent) use ($vpsSizes, $same): array {
                 "**{$cpu}** vCore", "**{$ram} GB** RAM", "**{$disk} GB** NVMe", 'Full root access', 'Ubuntu',
                 $agent ? "{$agent} installed for you, with HTTPS" : null,
             ])),
-            'resources' => ['cpu' => "{$cpu} vCPU", 'ram' => "{$ram} GB RAM", 'storage' => "{$disk} GB NVMe", 'virt' => 'Unmanaged, full root'],
+            'resources' => ['cpu' => "{$cpu} vCPU", 'ram' => "{$ram} GB RAM", 'storage' => "{$disk} GB NVMe", 'virt' => 'Unmanaged, full root', 'location' => 'India'],
             'rates' => $same($price),
         ];
     }

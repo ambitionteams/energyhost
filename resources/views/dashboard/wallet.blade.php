@@ -42,7 +42,7 @@
             @if ($whatsappUrl)
                 <x-ui.button icon="message-circle" :href="$whatsappUrl" rel="noopener" target="_blank">Message sales on WhatsApp</x-ui.button>
             @endif
-            <x-ui.button variant="outline" :href="route('sales')">Contact sales</x-ui.button>
+            <x-ui.button variant="outline" :href="route('contact', ['subject' => 'Add funds to my wallet'])">Contact sales</x-ui.button>
         </x-ui.card.footer>
     </x-ui.card>
 </div>

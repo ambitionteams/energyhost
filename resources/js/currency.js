@@ -14,7 +14,7 @@
  * Persistence: localStorage + an unencrypted cookie read by ResolveCurrency middleware,
  * so server-rendered pages, the cart and checkout use the same currency.
  */
-const STORAGE_KEY = 'ah_currency';
+const STORAGE_KEY = 'eh_currency';
 const config = () => window.AH?.pricing ?? null;
 const formatters = {};
 

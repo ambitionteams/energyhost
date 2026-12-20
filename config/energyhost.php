@@ -22,7 +22,6 @@ return [
     ],
 
     'footer' => [
-        'pitch' => 'Hosting without the fine print. The price you join at is the price you renew at, this year, next year and every year after.',
         'made_in' => 'Built in India',
         'price_note' => 'Prices per month, excluding GST (India), unless stated.',
         'pay_chips' => ['UPI', 'Cards', 'Net banking', 'Wallets'],

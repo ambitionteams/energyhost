@@ -23,7 +23,7 @@ class AuthTest extends BillingTestCase
     public function test_auth_pages_render_light_and_noindex(): void
     {
         foreach (['register', 'password.request', 'login'] as $route) {
-            $this->get(route($route))->assertOk()->assertSee('hero-light', false)->assertSee('<meta name="robots" content="noindex">', false);
+            $this->get(route($route))->assertOk()->assertSee('auth-h', false)->assertSee('<meta name="robots" content="noindex">', false);
         }
         $this->get(route('register'))->assertSee('Account type')->assertSee('For a company, with GST / VAT / Tax ID')
             ->assertSee('+91 India')->assertSee('We do not send SMS codes.')->assertSee('6-digit code');
@@ -41,7 +41,7 @@ class AuthTest extends BillingTestCase
     public function test_registration_emails_a_code_that_must_be_entered_before_checkout(): void
     {
         Mail::fake();
-        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-starter', 'cycle' => 'annually']);
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-spark', 'cycle' => 'annually']);
         $this->get(route('checkout'))->assertRedirect(route('login'));
 
         $this->post(route('register.store'), $this->details(['account_type' => 'business', 'company' => 'Shah Textiles', 'tax_id' => '24aapfu0939f1z1']))

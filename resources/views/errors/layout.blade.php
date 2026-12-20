@@ -1,69 +1,60 @@
 {{--
-    Error pages (404, 419, 500, 503). Standalone on purpose: it renders without the web middleware, the session,
-    the database or the active theme, so an error never cascades into a second one. Light canvas, kit card, real links.
-    Child views set: code, title, message, icon, and optionally section('actions') and section('extra').
+    Error pages (404, 419, 500, 503) in the EnergyHost design. Standalone on purpose: no session, database, Vite build
+    or theme is needed, so an error never cascades into a second one. Child views set: code, title, message, and
+    optionally section('actions') and section('extra').
 --}}
 @php
     $home = \Illuminate\Support\Facades\Route::has('home') ? route('home') : url('/');
     $links = collect([
-        ['hosting.shared', 'Web hosting', 'server'],
-        ['domains.index', 'Domains', 'globe'],
-        ['hosting.vps', 'VPS servers', 'cpu'],
-        ['contact', 'Contact us', 'message-circle'],
+        ['hosting.shared', 'Shared Hosting'],
+        ['hosting.cloud', 'Cloud Hosting'],
+        ['hosting.agent', 'AI Agents'],
+        ['domains.index', 'Domains'],
+        ['contact', 'Contact us'],
     ])->filter(fn ($l) => \Illuminate\Support\Facades\Route::has($l[0]));
+    $brand = config('ambition.brand');
 @endphp
-<!DOCTYPE html>
-<html lang="en-IN">
+<!doctype html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#ffffff">
-    <title>@yield('title') | {{ config('ambition.brand') }}</title>
-    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <meta name="theme-color" content="#0F1A16">
+    <title>@yield('title') | {{ $brand }}</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Ccircle cx='17' cy='17' r='17' fill='%23D5F26B'/%3E%3Cpath d='M19 6 9 19h7l-2 9 10-13h-7l2-9z' fill='%230F1A16'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
 </head>
-<body class="min-h-screen bg-paper font-sans text-ink-soft">
-    <main id="main" class="hero-light relative flex min-h-screen flex-col overflow-hidden">
-        <div aria-hidden="true" class="hero-grid pointer-events-none absolute inset-0"></div>
-        <header class="relative mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-5">
-            <a href="{{ $home }}" aria-label="{{ config('ambition.brand') }} home"><x-logo /></a>
-            <x-ui.button :href="$home" variant="ghost" size="sm" icon="house">Home</x-ui.button>
-        </header>
-
-        <div class="relative mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 pb-16 pt-6">
-            <div class="rounded-xl border border-line-sky bg-paper p-6 shadow-[var(--shadow-lift)] sm:p-10">
-                <div class="flex flex-wrap items-center gap-3">
-                    <span class="grid size-11 place-items-center rounded-xl bg-cobalt-tint text-cobalt ring-1 ring-inset ring-cobalt/10" aria-hidden="true"><x-lucide :name="trim($__env->yieldContent('icon', 'compass'))" class="size-5.5" /></span>
-                    <x-ui.badge variant="outline" class="font-mono">Error @yield('code')</x-ui.badge>
-                </div>
-                <h1 class="mt-6 text-balance text-3xl font-bold tracking-tight sm:text-4xl">@yield('title')</h1>
-                <p class="mt-3 text-pretty text-lg leading-relaxed">@yield('message')</p>
-                <div class="mt-8 flex flex-wrap gap-3">
-                    @hasSection('actions')
-                        @yield('actions')
-                    @else
-                        <x-ui.button :href="$home" variant="primary" size="lg" icon="house">Back to the homepage</x-ui.button>
-                    @endif
-                </div>
-
-                @yield('extra')
-
-                @if ($links->isNotEmpty())
-                    <div class="mt-10 border-t border-line-sky pt-6">
-                        <p class="text-sm font-semibold text-ink">Popular pages</p>
-                        <ul class="mt-3 grid gap-2 sm:grid-cols-2">
-                            @foreach ($links as [$route, $label, $icon])
-                                <li><a href="{{ route($route) }}" class="group flex items-center gap-3 rounded-lg border border-line-sky px-3.5 py-2.5 text-sm font-semibold text-ink-strong transition-colors hover:border-cobalt/50 hover:bg-cloud hover:text-cobalt">
-                                    <x-lucide :name="$icon" class="size-4 text-cobalt" />{{ $label }}<x-lucide name="arrow-right" class="ml-auto size-4 text-ink-soft transition-transform group-hover:translate-x-0.5" />
-                                </a></li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-            </div>
-            <p class="mt-6 text-center text-sm">Need a hand? Email <a href="mailto:{{ config('ambition.contact.support_email') }}" class="font-semibold text-cobalt hover:underline">{{ config('ambition.contact.support_email') }}</a>@if (\Illuminate\Support\Facades\Route::has('status')) or <a href="{{ route('status') }}" class="font-semibold text-cobalt hover:underline">check service status</a>@endif.</p>
-        </div>
-    </main>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="{{ $home }}" aria-label="{{ $brand }} home"><x-eh.logo /><span>{{ $brand }}</span></a>
+    <div class="header-actions"><a class="btn btn-dark" style="min-height:44px;padding:10px 20px" href="{{ $home }}">Home</a></div>
+  </div>
+</header>
+<main id="main">
+<section class="section-tight"><div class="wrap" style="max-width:820px">
+  <div class="panel" style="margin-top:24px">
+    <p class="eyebrow">Error @yield('code')</p>
+    <h1 class="auth-h">@yield('title')</h1>
+    <p class="lead">@yield('message')</p>
+    <div class="hero-ctas" style="margin-top:24px">
+      @hasSection('actions')
+        @yield('actions')
+      @else
+        <a class="btn btn-lime" href="{{ $home }}">Back to the homepage</a>
+      @endif
+    </div>
+    @yield('extra')
+    @if ($links->isNotEmpty())
+      <div style="border-top:1px solid var(--line);margin-top:32px;padding-top:20px">
+        <p style="font-weight:600">Popular pages</p>
+        <div class="acct-nav" style="margin-top:12px">@foreach ($links as [$route, $label])<a href="{{ route($route) }}">{{ $label }}</a>@endforeach</div>
+      </div>
+    @endif
+  </div>
+  <p class="muted center" style="margin:20px 0 40px;font-size:14px">Need a hand? Email <a href="mailto:{{ config('ambition.contact.support_email') }}">{{ config('ambition.contact.support_email') }}</a>@if (\Illuminate\Support\Facades\Route::has('status')) or <a href="{{ route('status') }}">check service status</a>@endif.</p>
+</div></section>
+</main>
 </body>
 </html>

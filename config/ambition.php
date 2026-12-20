@@ -8,7 +8,7 @@
 
 return [
     'brand' => env('AMBITION_BRAND', 'EnergyHost'),
-    'tagline' => env('AMBITION_TAGLINE', 'Hosting without the fine print. The price you join at is the price you renew at.'),
+    'tagline' => env('AMBITION_TAGLINE', 'Hosting without the fine print. The price you join at is the price you renew at, this year, next year and every year after.'),
     'logo_url' => env('AMBITION_LOGO_URL'),
     'theme' => env('AMBITION_THEME', 'default'),   // slug of a theme in resources/themes or storage/app/themes (ThemeManager, /admin/themes)
     'domain' => 'energyhost.in',

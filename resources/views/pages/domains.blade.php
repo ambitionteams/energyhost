@@ -57,7 +57,7 @@
     <thead><tr><th scope="col">Extension</th><th scope="col">Register</th><th scope="col">Renew</th><th scope="col">Transfer</th></tr></thead>
     <tbody>
       @foreach ($tlds as $t)
-        <tr><td><b>.{{ $t['tld'] }}</b></td><td><x-tld-price :tld="$t['tld']" /></td><td><x-tld-price :tld="$t['tld']" action="renew" /></td><td><x-tld-price :tld="$t['tld']" action="transfer" /></td></tr>
+        <tr data-tld-row="{{ $t['tld'] }}"><td><b>.{{ $t['tld'] }}</b></td><td><x-tld-price :tld="$t['tld']" /></td><td><x-tld-price :tld="$t['tld']" action="renew" /></td><td><x-tld-price :tld="$t['tld']" action="transfer" /></td></tr>
       @endforeach
     </tbody>
   </table></div>

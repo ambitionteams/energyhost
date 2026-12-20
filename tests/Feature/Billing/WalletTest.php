@@ -71,7 +71,7 @@ class WalletTest extends BillingTestCase
         $client = User::factory()->billedIn('27')->create();
         $this->fund($client, 10000);
         $this->withPlanInCart($client);
-        $price = app(PricingService::class)->quote('shared-plus', 'annually', 'INR')['price'];
+        $price = app(PricingService::class)->quote('shared-boost', 'annually', 'INR')['price'];
         $total = round($price * 1.18, 2);
 
         $this->get(route('checkout'))->assertOk()->assertSee('value="wallet"', false)->assertSee('₹10,000.00');

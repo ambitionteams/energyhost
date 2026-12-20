@@ -39,7 +39,7 @@ class WhiteLabelTest extends TestCase
         $this->assertSame('NimbusCloud', config('mail.from.name'));
 
         foreach (['/', route('about'), route('hosting.cloud'), route('domains.transfer')] as $url) {
-            $this->get($url)->assertOk()->assertSee('NimbusCloud')->assertDontSee('AmbitionHost');
+            $this->get($url)->assertOk()->assertSee('NimbusCloud')->assertDontSee('EnergyHost');
         }
         $this->get('/')->assertSee('Hosting that never sleeps.')->assertSee('help@nimbus.example');
 
@@ -57,7 +57,7 @@ class WhiteLabelTest extends TestCase
 
         // Clearing a field returns to the default.
         app(BrandService::class)->set(['brand_name' => '']);
-        $this->get('/')->assertSee('AmbitionHost');
+        $this->get('/')->assertSee('EnergyHost');
         $this->assertSame(1, SiteSetting::where('key', 'brand_name')->count());
     }
 
@@ -73,7 +73,7 @@ class WhiteLabelTest extends TestCase
             $this->assertArrayHasKey('testtheme', app(ThemeManager::class)->available());
             app(BrandService::class)->set(['theme' => 'testtheme']);
             app(ThemeManager::class)->boot();
-            $this->get(route('status'))->assertOk()->assertSee('Themed status page for AmbitionHost');
+            $this->get(route('status'))->assertOk()->assertSee('Themed status page for EnergyHost');
         } finally {
             File::deleteDirectory($dir);
         }
@@ -90,7 +90,7 @@ class WhiteLabelTest extends TestCase
 
         // A manual choice (switcher cookie) always wins over geo.
         $this->flushSession();
-        $this->withHeader('CF-IPCountry', 'US')->withUnencryptedCookie('ah_currency', 'INR')->get('/')->assertOk();
+        $this->withHeader('CF-IPCountry', 'US')->withUnencryptedCookie('eh_currency', 'INR')->get('/')->assertOk();
         $this->assertSame('INR', session('currency'));
 
         // Unknown country (Cloudflare XX) keeps the default.
@@ -101,7 +101,7 @@ class WhiteLabelTest extends TestCase
 
     private function cartLines(User $user): array
     {
-        $this->actingAs($user)->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-plus', 'cycle' => 'annually']);
+        $this->actingAs($user)->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-boost', 'cycle' => 'annually']);
 
         return app(\App\Services\Cart\Cart::class)->lines('INR');
     }

@@ -65,7 +65,7 @@ class OrdersTest extends BillingTestCase
 
     private function whm(): Server
     {
-        HostingPlan::where('slug', 'shared-plus')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
+        HostingPlan::where('slug', 'shared-boost')->update(['server_module' => 'cpanel', 'server_package' => 'ah_business']);
 
         return Server::create([
             'name' => 'Mumbai 1', 'module' => 'cpanel', 'hostname' => 'web1.example.net', 'username' => 'root',
@@ -77,7 +77,7 @@ class OrdersTest extends BillingTestCase
     {
         $client = User::factory()->billedIn()->create();
         $order = $this->checkoutOrder($client);
-        $quote = $this->pricing()->quote('shared-plus', 'annually', 'INR');
+        $quote = $this->pricing()->quote('shared-boost', 'annually', 'INR');
 
         $this->assertSame('127.0.0.1', $order->ip_address);
         $service = Service::first();
@@ -209,7 +209,7 @@ class OrdersTest extends BillingTestCase
     {
         $client = User::factory()->billedIn('29')->create(); // Karnataka: IGST
         $admin = $this->admin();
-        $quote = $this->pricing()->quote('shared-plus', 'annually', 'INR');
+        $quote = $this->pricing()->quote('shared-boost', 'annually', 'INR');
         $domainPrice = $this->pricing()->tldPrice('co.in', 'register', 'INR') + $this->pricing()->tldPrice('co.in', 'renew', 'INR');
 
         $this->actingAs($admin)->get(route('admin.orders.create', ['find' => $client->email]))->assertOk()->assertSee($client->name);
@@ -217,7 +217,7 @@ class OrdersTest extends BillingTestCase
 
         $this->post(route('admin.orders.store'), [
             'user_id' => $client->id,
-            'products' => [['slug' => 'shared-plus', 'cycle' => 'annually', 'domain' => 'clientshop.co.in']],
+            'products' => [['slug' => 'shared-boost', 'cycle' => 'annually', 'domain' => 'clientshop.co.in']],
             'domains' => [['action' => 'register', 'name' => 'clientshop.co.in', 'years' => 2]],
             'payment' => 'invoice', 'send_email' => '1', 'run_automation' => '1',
         ])->assertSessionHasNoErrors()->assertRedirect();
@@ -243,11 +243,11 @@ class OrdersTest extends BillingTestCase
     {
         $client = User::factory()->billedAbroad()->create();
         PromoCode::create(['code' => 'save10', 'type' => 'percent', 'value' => 10, 'is_active' => true]);
-        $quote = $this->pricing()->quote('shared-plus', 'annually', 'USD');
+        $quote = $this->pricing()->quote('shared-boost', 'annually', 'USD');
 
         $this->actingAs($this->admin())->post(route('admin.orders.store'), [
             'user_id' => $client->id,
-            'products' => [['slug' => 'shared-plus', 'cycle' => 'annually']],
+            'products' => [['slug' => 'shared-boost', 'cycle' => 'annually']],
             'promo_code' => 'SAVE10', 'payment' => 'invoice',
         ])->assertSessionHasNoErrors();
 
@@ -267,11 +267,11 @@ class OrdersTest extends BillingTestCase
     public function test_price_override_is_applied_and_audited(): void
     {
         $client = User::factory()->billedIn()->create();
-        $quote = $this->pricing()->quote('shared-plus', 'annually', 'INR');
+        $quote = $this->pricing()->quote('shared-boost', 'annually', 'INR');
 
         $this->actingAs($this->admin())->post(route('admin.orders.store'), [
             'user_id' => $client->id,
-            'products' => [['slug' => 'shared-plus', 'cycle' => 'annually', 'override' => '999']],
+            'products' => [['slug' => 'shared-boost', 'cycle' => 'annually', 'override' => '999']],
             'payment' => 'invoice',
         ])->assertSessionHasNoErrors();
 
@@ -293,7 +293,7 @@ class OrdersTest extends BillingTestCase
 
         $this->actingAs($admin)->post(route('admin.orders.store'), [
             'user_id' => $client->id,
-            'products' => [['slug' => 'shared-plus', 'cycle' => 'annually', 'domain' => 'walletshop.in']],
+            'products' => [['slug' => 'shared-boost', 'cycle' => 'annually', 'domain' => 'walletshop.in']],
             'payment' => 'wallet', 'run_automation' => '1',
         ])->assertSessionHasNoErrors();
 
@@ -307,7 +307,7 @@ class OrdersTest extends BillingTestCase
         // Not enough in the wallet: refused before anything is created.
         $poor = User::factory()->billedIn()->create();
         $this->post(route('admin.orders.store'), [
-            'user_id' => $poor->id, 'products' => [['slug' => 'shared-plus', 'cycle' => 'annually']], 'payment' => 'wallet',
+            'user_id' => $poor->id, 'products' => [['slug' => 'shared-boost', 'cycle' => 'annually']], 'payment' => 'wallet',
         ])->assertSessionHasErrors('payment');
         $this->assertSame(0, Order::where('user_id', $poor->id)->count());
     }
@@ -317,7 +317,7 @@ class OrdersTest extends BillingTestCase
         $client = User::factory()->billedIn()->create();
         $role = StaffRole::create(['slug' => 'order-desk', 'name' => 'Order desk', 'permissions' => ['orders.view', 'orders.manage', 'clients.view']]);
         $desk = User::factory()->create(['role' => 'staff', 'staff_role_id' => $role->id]);
-        $line = ['user_id' => $client->id, 'products' => [['slug' => 'shared-plus', 'cycle' => 'annually']]];
+        $line = ['user_id' => $client->id, 'products' => [['slug' => 'shared-boost', 'cycle' => 'annually']]];
 
         $this->actingAs($desk)->post(route('admin.orders.store'), $line + ['payment' => 'paid', 'method' => 'bank', 'reference' => 'UTR1'])->assertForbidden();
 
