@@ -20,6 +20,7 @@ return [
         'Clients' => [
             'clients.view' => 'View clients and their profile',
             'clients.edit' => 'Edit client account status',
+            'clients.login_as' => 'Log in as a client (open their dashboard)',
         ],
         'Orders' => [
             'orders.view' => 'View orders',
@@ -105,7 +106,7 @@ return [
             'name' => 'Support',
             'description' => 'Tickets and client issue resolution: client lookup, services, domains, DNS help and VPS power.',
             'permissions' => [
-                'clients.view', 'services.view', 'domains.view', 'vps.control', 'dns.view', 'dns.manage',
+                'clients.view', 'clients.login_as', 'services.view', 'domains.view', 'vps.control', 'dns.view', 'dns.manage',
                 'tickets.view', 'tickets.reply', 'tickets.manage',
             ],
         ],
@@ -150,6 +151,7 @@ return [
         'admin.clients.bulk' => 'clients.edit',
         'admin.clients.update' => 'clients.edit',
         'admin.clients.create' => 'clients.edit',
+        'admin.clients.impersonate' => 'clients.login_as',
         'admin.clients.store' => 'clients.edit',
         'admin.clients.wallet' => 'wallet.topup',
 
@@ -216,6 +218,7 @@ return [
         'admin.settings' => ['settings.brand', 'settings.admin_path', 'settings.notifications'],
         'admin.settings.update' => 'settings.brand',
         'admin.settings.admin-path' => 'settings.admin_path',
+        'admin.settings.two-factor' => 'settings.admin_path',
         'admin.settings.alerts*' => 'settings.notifications',
         'admin.themes*' => 'themes.manage',
 

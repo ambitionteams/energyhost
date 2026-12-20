@@ -106,6 +106,7 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::post('/back-to-admin', [Admin\ImpersonationController::class, 'leave'])->name('impersonate.leave');
 
     // 6-digit email code (sent at sign-up), required before checkout by the `email.code` middleware
     Route::get('/verify-email', [EmailVerificationController::class, 'show'])->name('verify-email');
@@ -120,7 +121,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Client area
-    Route::prefix('dashboard')->name('dashboard.')->group(function () {
+    Route::prefix('dashboard')->name('dashboard.')->middleware('client.area')->group(function () {
         Route::get('/services', [Client\ServiceController::class, 'index'])->name('services');
         Route::get('/services/{service}', [Client\ServiceController::class, 'show'])->name('services.show');
         Route::post('/services/{service}/renew', [Client\ServiceController::class, 'renew'])->name('services.renew');
@@ -185,7 +186,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/security/two-factor/recovery-codes', [Client\SecurityController::class, 'recovery'])->middleware('throttle:5,1,security.recovery')->name('security.recovery');
         Route::delete('/security/two-factor', [Client\SecurityController::class, 'disable'])->middleware('throttle:5,1,security.disable')->name('security.disable');
     });
-    Route::get('/dashboard', Client\DashboardController::class)->name('dashboard');
+    Route::get('/dashboard', Client\DashboardController::class)->middleware('client.area')->name('dashboard');
 
     // Paying an invoice (gateway start + return URLs)
     Route::post('/dashboard/invoices/{invoice}/pay', [Client\InvoiceController::class, 'pay'])->middleware('throttle:10,1,invoices.pay')->name('invoices.pay');
@@ -215,6 +216,7 @@ Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.
         Route::get('/clients/new', [Admin\ClientController::class, 'create'])->name('clients.create');
         Route::post('/clients', [Admin\ClientController::class, 'store'])->middleware('throttle:30,1,admin.clients.store')->name('clients.store');
         Route::get('/clients/export', [Admin\ClientController::class, 'export'])->name('clients.export');
+        Route::post('/clients/{user}/login-as', [Admin\ImpersonationController::class, 'start'])->whereNumber('user')->middleware('throttle:30,1,admin.clients.impersonate')->name('clients.impersonate');
         Route::get('/clients/{user}', [Admin\ClientController::class, 'show'])->whereNumber('user')->name('clients.show');
         Route::post('/clients/{user}/emails/{emailLog}/resend', [Admin\ClientController::class, 'resendEmail'])->whereNumber(['user', 'emailLog'])->middleware('throttle:20,1,admin.clients.emails.resend')->name('clients.emails.resend');
         Route::post('/clients/verify-pin', [Admin\ClientController::class, 'pin'])->middleware('throttle:20,1,admin.clients.pin')->name('clients.pin');
@@ -357,6 +359,7 @@ Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.
 
         Route::get('/settings', [Admin\SettingsController::class, 'edit'])->name('settings');
         Route::put('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::put('/settings/two-factor', [Admin\SettingsController::class, 'updateTwoFactor'])->name('settings.two-factor');
         Route::put('/settings/admin-path', [Admin\SettingsController::class, 'updateAdminPath'])->middleware('throttle:10,1,admin.settings.admin-path')->name('settings.admin-path');
         Route::put('/settings/order-alerts', [Admin\NotificationSettingsController::class, 'update'])->name('settings.alerts');
         Route::post('/settings/order-alerts/test', [Admin\NotificationSettingsController::class, 'test'])->middleware('throttle:5,1,admin.settings.alerts.test')->name('settings.alerts.test');

@@ -60,6 +60,20 @@ class SettingsController extends Controller
         return redirect()->to(url($path.'/settings'))->with('status', 'Admin URL changed. Staff now sign in at '.url($path.'/login').'. Bookmark it.');
     }
 
+    /** Admin setting (not .env): require two-factor sign-in for every staff account before the admin opens. */
+    public function updateTwoFactor(Request $request): RedirectResponse
+    {
+        $on = $request->boolean('required');
+        if ($on && ! $request->user()->hasTwoFactor()) {
+            return redirect()->to(route('admin.settings').'#staff-2fa')
+                ->with('warning', 'Turn on two-factor for your own account first (Security page), so you are not locked out.');
+        }
+        $this->brand->set(['admin_require_2fa' => $on ? '1' : '0']);
+        Audit::log('settings.staff_two_factor', null, ['required' => $on]);
+
+        return redirect()->to(route('admin.settings').'#staff-2fa')->with('status', $on ? 'Staff now need two-factor sign-in.' : 'Two-factor sign-in is optional for staff.');
+    }
+
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([

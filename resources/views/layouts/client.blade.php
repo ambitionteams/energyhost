@@ -33,6 +33,13 @@
     <script>try { if (localStorage.getItem('ah_sidebar') === 'collapsed') document.documentElement.setAttribute('data-sidebar-collapsed', ''); } catch (e) {}</script>
 </head>
 <body class="portal-glow min-h-screen bg-cloud font-sans text-ink-soft print:bg-paper">
+@if (session(\App\Http\Controllers\Admin\ImpersonationController::KEY))
+    {{-- Staff viewing this account through "Login as client" --}}
+    <div role="status" class="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-ink px-4 py-2 text-sm text-white print:hidden">
+        <span><x-lucide name="eye" class="me-1 inline size-4" />Admin view: you are signed in as <strong>{{ $user->name }}</strong>@if ($user->clientLabel()) ({{ $user->clientLabel() }})@endif.</span>
+        <form method="POST" action="{{ route('impersonate.leave') }}">@csrf<button class="rounded-md bg-cobalt-tint px-3 py-1 font-semibold text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Back to admin</button></form>
+    </div>
+@endif
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-cobalt focus:px-4 focus:py-2 focus:text-paper">Skip to content</a>
 
     {{-- ============================== SIDEBAR (icon rail on lg, sheet below lg) ============================== --}}

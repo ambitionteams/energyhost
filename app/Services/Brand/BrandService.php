@@ -33,6 +33,7 @@ class BrandService
         'theme' => ['ambition.theme', 'Active frontend theme', 'theme'],
         'admin_path' => ['admin.path', 'Admin URL path', 'admin_path'],
         'nameservers' => ['billing.nameservers', 'Default nameservers', 'list'],
+        'admin_require_2fa' => ['admin.require_two_factor', 'Staff must use two-factor sign-in', 'bool'],
     ];
 
     private ?array $settings = null;
@@ -98,6 +99,9 @@ class BrandService
             $value = $this->saved()[$key] ?? $defaults[$key];
             if ($type === 'list' && is_string($value)) {
                 $value = array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', $value))));
+            }
+            if ($type === 'bool') {
+                $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
             }
             config([$path => $value]);
         }

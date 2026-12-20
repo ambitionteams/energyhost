@@ -48,7 +48,63 @@ class AdminWorkflowTest extends BillingTestCase
     {
         $this->actingAs($this->admin());
         $this->get(route('home'))->assertSee('Admin panel')->assertSee(route('admin.dashboard'), false);
-        $this->get(route('dashboard'))->assertSee('Admin panel');
+        $this->get(route('dashboard.security'))->assertOk()->assertSee('Admin panel');
+    }
+
+    public function test_staff_opening_the_client_area_are_sent_to_the_admin(): void
+    {
+        $this->actingAs($this->admin());
+        $this->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
+        $this->get(route('dashboard.invoices'))->assertRedirect(route('admin.dashboard'));
+        $this->get(route('dashboard.security'))->assertOk();
+    }
+
+    public function test_staff_login_as_a_client_and_come_back(): void
+    {
+        $admin = $this->admin();
+        $client = User::factory()->create(['role' => 'client', 'name' => 'Meera Rao']);
+        $this->actingAs($admin);
+        $this->get(route('admin.clients.show', $client))->assertSee('Login as client');
+
+        $this->post(route('admin.clients.impersonate', $client))->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($client);
+        $this->get(route('dashboard'))->assertOk()->assertSee('Admin view')->assertSee('Meera Rao')->assertSee('Back to admin');
+        $this->get(route('admin.dashboard'))->assertNotFound(); // the client session has no admin rights
+
+        $this->post(route('impersonate.leave'))->assertRedirect(route('admin.clients.show', $client));
+        $this->assertAuthenticatedAs($admin);
+        $this->assertTrue(\App\Models\AuditLog::where('action', 'client.login_as')->exists());
+        $this->assertTrue(\App\Models\AuditLog::where('action', 'client.login_as_ended')->exists());
+    }
+
+    public function test_login_as_refuses_staff_accounts_and_clients_cannot_use_it(): void
+    {
+        $this->actingAs($this->admin());
+        $other = User::factory()->create(['role' => 'support']);
+        $this->post(route('admin.clients.impersonate', $other))->assertNotFound();
+
+        $client = User::factory()->create(['role' => 'client']);
+        $this->actingAs($client);
+        $this->post(route('admin.clients.impersonate', User::factory()->create(['role' => 'client'])))->assertNotFound();
+        $this->post(route('impersonate.leave'))->assertNotFound();
+        $this->assertAuthenticatedAs($client);
+    }
+
+    public function test_staff_two_factor_is_an_admin_setting_and_off_by_default(): void
+    {
+        $admin = $this->admin();
+        $this->assertFalse((bool) config('admin.require_two_factor'));
+        $this->actingAs($admin)->get(route('admin.settings'))->assertSee('Require two-factor sign-in for all staff');
+
+        // Cannot lock yourself out: own 2FA must be on first.
+        $this->put(route('admin.settings.two-factor'), ['required' => '1'])->assertSessionHas('warning');
+        $this->assertFalse((bool) config('admin.require_two_factor'));
+
+        $admin->forceFill(['two_factor_secret' => 'JBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now()])->save();
+        $this->put(route('admin.settings.two-factor'), ['required' => '1'])->assertSessionHas('status');
+        $this->assertTrue((bool) config('admin.require_two_factor'));
+        $this->put(route('admin.settings.two-factor'), ['required' => '0']);
+        $this->assertFalse((bool) config('admin.require_two_factor'));
     }
 
     public function test_admin_adds_a_client_with_a_generated_password_shown_once(): void

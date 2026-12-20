@@ -7,7 +7,9 @@ return [
 
     // Staff must have two-factor sign-in on to open /admin. Keep this on in production.
     // On by default in production; off on a laptop (APP_ENV=local) unless ADMIN_REQUIRE_2FA=true.
-    'require_two_factor' => (bool) env('ADMIN_REQUIRE_2FA', env('APP_ENV') === 'production'),
+    // Staff must turn on two-factor sign-in before the admin area opens. Off by default; an Administrator turns it on
+    // at /{admin}/settings > Security (site_settings.admin_require_2fa). The old ADMIN_REQUIRE_2FA env line is ignored.
+    'require_two_factor' => false,
 
     // A scheduled command is shown as unhealthy on /admin when its last good run is older than this.
     'cron_stale_hours' => 26,

@@ -34,7 +34,7 @@
                 </x-ui.card.header>
                 <div class="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
                     @foreach ($fields as $key => [$path, $label, $type])
-                        @continue(in_array($type, ['admin_path', 'list'], true))
+                        @continue(in_array($type, ['admin_path', 'list', 'bool'], true))
                         @if ($type === 'textarea')
                             <x-ui.field class="md:col-span-2" :name="$key" :id="'s-'.$key" :label="$label" type="textarea" rows="3" :value="$values[$key]" />
                         @elseif ($type === 'theme')
@@ -75,6 +75,23 @@
                     @error('admin_path')<p id="s-admin-path-error" class="flex items-center gap-1.5 text-sm font-medium text-danger"><x-lucide name="circle-alert" class="size-4" />{{ $message }}</p>@else<p id="s-admin-path-hint" class="text-sm">3 to 40 lowercase letters, numbers and dashes. Staff login: <span class="break-all font-mono text-xs text-ink">{{ rtrim(url('/'), '/') }}/{{ $values['admin_path'] }}/login</span></p>@enderror
                 </div>
                 <x-ui.card.footer><x-ui.button variant="outline" icon="link">Change admin URL</x-ui.button></x-ui.card.footer>
+            </x-ui.card>
+        </form>
+        @endcan
+
+        @can('settings.admin_path')
+        <form id="staff-2fa" method="POST" action="{{ route('admin.settings.two-factor') }}" class="scroll-mt-24">
+            @csrf @method('PUT')
+            <x-ui.card :padding="false">
+                <x-ui.card.header border>
+                    <x-ui.card.title>Staff two-factor sign-in</x-ui.card.title>
+                    <x-ui.card.description>When on, every staff member must set up an authenticator app (Security page) before the admin area opens. Staff who already turned on two-factor are always asked for their code.</x-ui.card.description>
+                </x-ui.card.header>
+                <div class="p-6">
+                    <input type="hidden" name="required" value="0">
+                    <label class="flex cursor-pointer items-center gap-2.5 text-sm font-semibold text-ink"><input type="checkbox" role="switch" name="required" value="1" class="ui-switch" @checked(config('admin.require_two_factor'))> Require two-factor sign-in for all staff</label>
+                </div>
+                <x-ui.card.footer><x-ui.button variant="outline" icon="shield">Save</x-ui.button></x-ui.card.footer>
             </x-ui.card>
         </form>
         @endcan
