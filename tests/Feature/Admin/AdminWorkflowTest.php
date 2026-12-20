@@ -180,4 +180,19 @@ class AdminWorkflowTest extends BillingTestCase
         ]]])->assertSessionHasNoErrors();
         $this->assertSame(['One website', 'Free SSL'], $plan->fresh()->features);
     }
+
+    public function test_a_paid_service_without_automation_waits_for_staff_to_mark_it_active(): void
+    {
+        $admin = $this->admin();
+        $client = User::factory()->create(['role' => 'client']);
+        $service = \App\Models\Service::create([
+            'user_id' => $client->id, 'plan_slug' => 'shared-spark', 'group' => 'shared', 'cycle' => 'monthly',
+            'status' => 'pending', 'domain' => 'shop.in', 'currency' => 'INR', 'recurring_amount' => 39,
+        ]);
+        $this->actingAs($admin)->get(route('admin.services.show', $service))->assertSee('Mark active');
+        $this->post(route('admin.services.action', $service), ['action' => 'activate'])->assertSessionHas('status');
+        $this->assertSame('active', $service->fresh()->status);
+        $this->assertNotNull($service->fresh()->activated_at);
+        $this->post(route('admin.services.action', $service), ['action' => 'activate'])->assertSessionHas('error');
+    }
 }

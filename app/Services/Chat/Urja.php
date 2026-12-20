@@ -20,7 +20,7 @@ class Urja
         'how', 'what', 'why', 'with', 'you', 'your', 'we', 'our', 'be', 'this', 'that', 'not', 'have', 'has', 'will', 'there', 'any', 'get',
         'kya', 'hai', 'ka', 'ki', 'ke', 'mera', 'meri', 'nahi', 'ho', 'raha', 'rahi', 'kaise', 'se', 'ko', 'hain', 'please', 'hi', 'hello'];
 
-    public const HANDOVER = 'This needs my senior team, so I have passed it on. Your reference is {REF}. They will reply by email, usually within a few hours.';
+    public const HANDOVER = 'This needs my senior team, so I have passed it on. Your {REF}. They will reply by email, usually within a few hours.';
 
     public function intro(): string
     {

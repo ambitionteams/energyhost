@@ -36,7 +36,7 @@
                             @foreach ($gateways as $key => $gateway)
                                 <x-ui.radio variant="card" name="gateway" :value="$key" :id="'gw-'.$key" :label="$gateway->label()" :description="$gateway->methods()" :checked="$loop->first" />
                             @endforeach
-                            <x-wallet-option :can-pay="$walletCanPay" :checked="! $gateways" />
+                            <x-wallet-option :can-pay="$walletCanPay" :checked="! $gateways" :currency="$invoice->currency" />
                         </div>
                     </fieldset>
                     @error('gateway')<p class="mt-3 flex items-center gap-1.5 text-sm font-medium text-danger"><x-lucide name="circle-alert" class="size-4" />{{ $message }}</p>@enderror

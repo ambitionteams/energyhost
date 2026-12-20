@@ -61,6 +61,8 @@ class Provisioner
             return $this->createVps($service, $auto['package']);
         }
         if ($service->server_id) {
+            $this->activate($service);
+
             return true;
         }
         if (! $service->domain) {
@@ -116,6 +118,19 @@ class Provisioner
     }
 
     /** A paid service whose account now exists: active from today unless billing already dated it. */
+    /** Staff "Mark active" for a paid service set up by hand (plan without automation, or after setting it up outside). */
+    public function markActive(Service $service): bool
+    {
+        if ($service->status !== 'pending') {
+            return false;
+        }
+        $this->activate($service);
+        $service->forceFill(['provisioning_error' => null])->save();
+        Audit::log('service.marked_active', $service);
+
+        return true;
+    }
+
     private function activate(Service $service): void
     {
         if ($service->status === 'pending') {

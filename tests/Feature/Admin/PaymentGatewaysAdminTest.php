@@ -186,7 +186,8 @@ class PaymentGatewaysAdminTest extends BillingTestCase
         $this->call('POST', route('webhooks.dodo'), [], [], [], $validHeaders, $payload)->assertOk();
 
         $this->assertTrue($invoice->fresh()->isPaid());
-        $this->assertSame('active', Service::sole()->status);
+        // Paid but not set up: no server module/package on the plan, so it waits for automation or staff (Mark active).
+        $this->assertSame('pending', Service::sole()->status);
         $this->assertSame(1, Payment::where(['gateway' => 'dodo', 'status' => 'captured'])->count());
     }
 

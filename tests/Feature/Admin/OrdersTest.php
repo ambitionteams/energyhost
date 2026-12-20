@@ -302,7 +302,8 @@ class OrdersTest extends BillingTestCase
         $this->assertTrue($invoice->payments()->where('gateway', 'wallet')->where('status', 'captured')->exists());
         $this->assertEquals(round(50000 - (float) $invoice->total, 2), (float) $client->fresh()->wallet_balance);
         $this->assertSame('active', $invoice->order->fresh()->status); // accepted
-        $this->assertSame('active', Service::first()->status);
+        // Paid but not set up: no server module/package on the plan, so it waits for automation or staff (Mark active).
+        $this->assertSame('pending', Service::first()->status);
 
         // Not enough in the wallet: refused before anything is created.
         $poor = User::factory()->billedIn()->create();

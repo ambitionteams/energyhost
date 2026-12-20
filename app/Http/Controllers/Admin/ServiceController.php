@@ -77,7 +77,7 @@ class ServiceController extends Controller
     public function bulk(Request $request, Provisioner $provisioner): RedirectResponse
     {
         $data = $request->validate([
-            'bulk_action' => ['required', Rule::in(['provision', 'suspend', 'unsuspend'])],
+            'bulk_action' => ['required', Rule::in(['provision', 'activate', 'suspend', 'unsuspend'])],
             'ids' => ['required', 'array', 'min:1', 'max:100'],
             'ids.*' => ['integer'],
         ], [
@@ -91,6 +91,7 @@ class ServiceController extends Controller
         foreach ($services as $service) {
             $ok = match ($data['bulk_action']) {
                 'provision' => $provisioner->create($service),
+                'activate' => $provisioner->markActive($service),
                 'suspend' => $provisioner->suspend($service, 'Suspended in bulk by '.$request->user()->name),
                 'unsuspend' => $provisioner->unsuspend($service),
             };
@@ -139,12 +140,13 @@ class ServiceController extends Controller
     public function action(Request $request, Service $service, Provisioner $provisioner): RedirectResponse
     {
         $data = $request->validate([
-            'action' => ['required', Rule::in(['provision', 'suspend', 'unsuspend', 'terminate'])],
+            'action' => ['required', Rule::in(['provision', 'activate', 'suspend', 'unsuspend', 'terminate'])],
             'reason' => ['nullable', 'string', 'max:160'],
         ]);
 
         $ok = match ($data['action']) {
             'provision' => $provisioner->create($service),
+            'activate' => $provisioner->markActive($service),
             'suspend' => $provisioner->suspend($service, $data['reason'] ?: 'Suspended by staff'),
             'unsuspend' => $provisioner->unsuspend($service),
             'terminate' => $provisioner->terminate($service),
@@ -152,7 +154,7 @@ class ServiceController extends Controller
 
         return back()->with($ok ? 'status' : 'error', $ok
             ? 'Done: '.$data['action'].' for service #'.$service->id.'.'
-            : 'The control panel refused it: '.$service->fresh()->provisioning_error);
+            : ($data['action'] === 'activate' ? 'Only a pending service can be marked active.' : 'The control panel refused it: '.$service->fresh()->provisioning_error));
     }
 
     private function filteredQuery(Request $request): Builder

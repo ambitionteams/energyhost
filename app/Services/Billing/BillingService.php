@@ -471,9 +471,9 @@ class BillingService
             'invoice_payment' => ($inv = Invoice::find($meta['invoice_id'] ?? 0)) && $inv->status === 'unpaid' && $this->markPaid(
                 $inv, 'mass_pay', "{$paymentId}#{$inv->id}", (float) $inv->total, $inv->currency, null, ['mass_pay_invoice_id' => $item->invoice_id],
             ),
+            // Paid, not yet live: the Provisioner (InvoicePaid listener) activates it once the cPanel / DirectAdmin account or
+            // the VM exists. A plan with no automation (no server module + package) waits for staff: Admin > Services > Mark active.
             'new_service' => ($s = Service::find($item->service_id)) && $s->status === 'pending' && $s->update([
-                'status' => 'active',
-                'activated_at' => now(),
                 'next_due_at' => now()->addMonthsNoOverflow(BillingCycle::from($s->cycle)->months()),
             ]),
             // Buying a domain is manual: it stays pending until staff place it at the registrar and press "Mark active".

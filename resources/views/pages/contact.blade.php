@@ -15,7 +15,10 @@
       <div class="row-tile"><span class="ic"><x-eh.icon name="mail" /></span><div><h3>Email</h3><p><a href="mailto:{{ $contact['support_email'] }}" style="color:var(--lime)">{{ $contact['support_email'] }}</a> · sales: <a href="mailto:{{ $contact['sales_email'] }}" style="color:var(--lime)">{{ $contact['sales_email'] }}</a></p></div></div>
       <div class="row-tile"><span class="ic"><x-eh.icon name="chat" /></span><div><h3>Live chat</h3><p>The fastest way to get help. Open the chat at the bottom right of any page. {{ $contact['languages'] }}.</p></div></div>
       @if ($contact['phone'])<div class="row-tile"><span class="ic"><x-eh.icon name="clock" /></span><div><h3>Phone</h3><p><a href="tel:{{ preg_replace('/[^0-9+]/', '', $contact['phone']) }}" style="color:var(--lime)">{{ $contact['phone'] }}</a></p></div></div>@endif
-      <div class="row-tile"><span class="ic"><x-eh.icon name="shield" /></span><div><h3>Company</h3><p>{{ config('ambition.legal_name') }}, {{ config('ambition.address') }}@if (config('ambition.gstin')) · GSTIN {{ config('ambition.gstin') }}@endif</p></div></div>
+      @php $company = implode(', ', array_filter([config('ambition.legal_name'), config('ambition.address')])); @endphp
+      @if ($company || config('ambition.gstin'))
+      <div class="row-tile"><span class="ic"><x-eh.icon name="shield" /></span><div><h3>Company</h3><p>{{ $company }}@if (config('ambition.gstin')){{ $company ? ' · ' : '' }}GSTIN {{ config('ambition.gstin') }}@endif</p></div></div>
+      @endif
     </div>
   </div>
   <div class="panel">

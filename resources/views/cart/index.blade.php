@@ -72,7 +72,7 @@
 
       @if ($needsDomain)
         <div class="cart-item" style="flex-direction:column;align-items:stretch">
-          <div class="info"><b>Add a domain to your hosting</b><small>.in from <x-tld-price tld="in" />, .com from <x-tld-price tld="com" />. Already own one? Enter it at checkout.</small></div>
+          <div class="info" style="flex:none"><b>Add a domain to your hosting</b><small>.in from <x-tld-price tld="in" />, .com from <x-tld-price tld="com" />. Already own one? Enter it at checkout.</small></div>
           <form class="dsearch" action="{{ route('domains.search') }}" method="get" role="search">
             <label for="cart-q" class="sr-only">Domain name</label>
             <input id="cart-q" name="q" type="text" placeholder="yourbusiness.in" autocomplete="off" required>

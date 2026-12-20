@@ -46,7 +46,7 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
   inodes, backups, security, …; labels/icons in `ambition.resource_labels`) and `free_domain` (e.g. `.in`). Offers and
   discount badges are derived, never typed: `PricingService::cycleSavings($group)`, `cheapestPlan()`, `cheapestPlanWithFreeDomain()`.
 - Currency switcher: INR ₹ (default) / USD $ / EUR €. First visit: India → INR, every other country → USD (EUR only by choice);
-  billing: India always INR + GST, abroad USD, or EUR when the client chose EUR (0% export, Stripe). Choice persists in `localStorage` + the unencrypted `ah_currency`
+  billing: India always INR + GST, abroad USD, or EUR when the client chose EUR (0% export, Stripe). Choice persists in `localStorage` + the unencrypted `eh_currency`
   cookie, which `ResolveCurrency` middleware reads (cookie > session > default) and mirrors into the session.
   JS (`resources/js/currency.js`) re-renders every `[data-amounts]` element instantly with no reload.
 - Prices displayed with `.price` (tabular numerals). The cart always recalculates from `PricingService`; never trust a posted amount.

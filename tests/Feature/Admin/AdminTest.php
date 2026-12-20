@@ -212,7 +212,8 @@ class AdminTest extends BillingTestCase
         $invoice = Invoice::latest('id')->first();
         $this->actingAs($admin)->post(route('admin.invoices.paid', $invoice), ['method' => 'bank', 'reference' => 'UTR123456'])->assertRedirect();
         $this->assertSame('paid', $invoice->fresh()->status);
-        $this->assertSame('active', Service::first()->status);
+        // Paid but not set up: no server module/package on the plan, so it waits for automation or staff (Mark active).
+        $this->assertSame('pending', Service::first()->status);
         $this->assertSame('manual', $invoice->payments()->first()->gateway);
 
         $this->get(route('admin.invoices.show', $invoice))->assertOk()->assertSee('Tax invoice');

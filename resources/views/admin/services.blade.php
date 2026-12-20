@@ -33,6 +33,7 @@
             'suspend' => 'Suspend services',
             'unsuspend' => 'Unsuspend services',
             'provision' => 'Provision / Retry create',
+            'activate' => 'Mark active (set up by hand)',
         ],
         'paginator' => $services,
         'noun' => 'services',
@@ -79,12 +80,15 @@
             <td class="text-right">
                 <div class="flex items-center justify-end gap-1">
                     <x-ui.button variant="outline" size="sm" :href="route('admin.services.show', $service)">{{ $service->hasVpsControl() ? 'Server control' : 'Manage' }}<span class="sr-only"> service {{ $service->id }}</span></x-ui.button>
-                    @if ($canProvision || in_array($service->status, ['active', 'suspended'], true))
+                    @if ($canProvision || in_array($service->status, ['active', 'suspended', 'pending'], true))
                         <form id="{{ $form }}" method="POST" action="{{ route('admin.services.action', $service) }}" class="hidden">@csrf</form>
                         <x-ui.dropdown id="svc-menu-{{ $service->id }}" :label="'More actions for service '.$service->id">
                             <x-slot:trigger><x-lucide name="ellipsis" class="size-4" /></x-slot:trigger>
                             @if ($canProvision)
                                 <x-ui.dropdown.item type="submit" :form="$form" name="action" value="provision" icon="plus">{{ $service->provisioning_error ? 'Retry provisioning' : ($service->isServer() ? 'Create VM' : 'Create account') }}</x-ui.dropdown.item>
+                            @endif
+                            @if ($service->status === 'pending')
+                                <x-ui.dropdown.item type="submit" :form="$form" name="action" value="activate" icon="circle-check">Mark active</x-ui.dropdown.item>
                             @endif
                             @if ($service->status === 'active')
                                 <x-ui.dropdown.item icon="circle-pause" data-dialog-open="svc-suspend-{{ $service->id }}">Suspend…</x-ui.dropdown.item>

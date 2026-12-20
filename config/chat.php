@@ -33,6 +33,12 @@ return [
         ['Do prices go up at renewal?', 'No. Every plan renews at the same price you join at, monthly or yearly.'],
         ['How do I get support?', 'Use this chat any time. Signed-in customers can also open a ticket from the client area under Support tickets.'],
         ['Where are your servers?', 'Our servers are in India.'],
+        // Prices: {price:slug} tokens render the live price from the Pricing Manager.
+        ['What is the price of shared hosting? How much does shared hosting cost?', 'Shared hosting starts at {price:shared-spark}/month (Spark). Boost is {price:shared-boost}/month and Power {price:shared-power}/month, before GST. Renewal is the same price.'],
+        ['What is the price of cloud hosting? How much does cloud hosting cost?', 'Cloud hosting starts at {price:cloud-charge}/month (Charge). Surge is {price:cloud-surge}/month and Turbo {price:cloud-turbo}/month, before GST.'],
+        ['What is the price of a VPS? How much does VPS hosting cost?', 'VPS plans start at {price:vps-volt}/month (Volt). Thunder is {price:vps-thunder}/month and Titan {price:vps-titan}/month, before GST, with full root access.'],
+        ['What is the price of n8n hosting? How much do AI agent servers cost?', 'n8n, Hermes Agent and OpenClaw servers start at {price:agent-n8n-volt}/month, before GST. We install the agent for you on its own VPS.'],
+        ['What is the price of a .in or .com domain? How much does a domain cost?', 'A .in domain is {tld:in}/year and a .com is {tld:com}/year to register, before GST. See every extension on the Domains page.'],
     ],
 
     'max_message' => 2000,

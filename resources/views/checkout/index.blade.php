@@ -47,7 +47,7 @@
             @foreach ($gateways as $key => $gateway)
               <label><input type="radio" name="gateway" value="{{ $key }}" @checked($selected === $key)><span><b style="display:block">{{ $gateway->label() }}</b><span class="muted" style="font-size:14px">{{ $gateway->methods() }}</span></span></label>
             @endforeach
-            <x-eh.wallet-option :can-pay="$walletCanPay" :checked="$selected === 'wallet'" />
+            <x-eh.wallet-option :can-pay="$walletCanPay" :checked="$selected === 'wallet'" :currency="$currency" />
           </fieldset>
           @error('gateway')<p class="alert" style="margin-top:12px">{{ $message }}</p>@enderror
           @if (isset($gateways['test']))<p class="notice warn" style="margin-top:12px">Test mode is on: the simulated gateway moves no money.</p>@endif

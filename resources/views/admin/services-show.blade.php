@@ -24,13 +24,14 @@
         @endif
         <span><a href="{{ route('admin.clients.show', $service->user) }}" class="font-semibold text-cobalt hover:underline">{{ $service->user->name }}</a>{{ $service->user->clientLabel() ? ' · '.$service->user->clientLabel() : '' }} · {{ $service->user->email }}</span>
     </div>
-    @if ($billing && ($canProvision || in_array($service->status, ['active', 'suspended'], true)))
+    @if ($billing && ($canProvision || in_array($service->status, ['active', 'suspended', 'pending'], true)))
         <x-slot:actions>
             <form id="svc-actions" method="POST" action="{{ route('admin.services.action', $service) }}" class="flex flex-wrap gap-2">
                 @csrf
                 @if ($canProvision)
                     <x-ui.button variant="primary" name="action" value="provision" :icon="$service->provisioning_error ? 'rotate-cw' : 'plus'">{{ $service->provisioning_error ? 'Retry provisioning' : ($isVps ? 'Create VM now' : 'Create account') }}</x-ui.button>
                 @endif
+                @if ($service->status === 'pending')<x-ui.button variant="outline" name="action" value="activate" icon="circle-check">Mark active</x-ui.button>@endif
                 @if ($service->status === 'suspended')<x-ui.button variant="outline" name="action" value="unsuspend" icon="circle-play">Unsuspend</x-ui.button>@endif
             </form>
             @if ($service->status === 'active')<x-ui.button type="button" variant="outline" icon="circle-pause" data-dialog-open="svc-suspend">Suspend</x-ui.button>@endif

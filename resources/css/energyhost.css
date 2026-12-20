@@ -41,3 +41,6 @@
 
 /* Live prices (<x-price>) inside the plan card's price block take the size and colour of their wrapper */
 .plan .price b .price,.plan .price .billed span{font-size:inherit;color:inherit}
+
+/* 360px phones: the original .grid-2 minimum (340px) is wider than the content box; same layout from 372px up. */
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}

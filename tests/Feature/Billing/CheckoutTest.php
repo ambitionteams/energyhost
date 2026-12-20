@@ -89,7 +89,8 @@ class CheckoutTest extends BillingTestCase
         $start = now()->month >= 4 ? now()->year : now()->year - 1;
         $this->assertSame('AH/'.$start.'-'.substr((string) ($start + 1), 2).'/00001', $invoice->number);
         $service = Service::sole();
-        $this->assertSame('active', $service->status);
+        // Paid but not set up: no server module/package on the plan, so it waits for automation or staff (Mark active).
+        $this->assertSame('pending', $service->status);
         $this->assertTrue($service->next_due_at->isSameDay(now()->addYear()));
         Event::assertDispatchedTimes(InvoicePaid::class, 1);
 
