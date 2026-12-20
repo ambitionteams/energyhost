@@ -52,6 +52,12 @@ this file tracks EnergyHost from its first commit.
 17. Removed from the admin on the owner's request: Themes (ThemeManager, ZIP installer, preview, `theme:use`,
     resources/themes), UI kit page and Mass mail (controller, view, routes, `themes.manage` permission). The mailable
     `MassMailMessage` stays: it sends single staff emails to a client and template tests. Tests: 299 passing.
+18. QA round 2 (client orders for every plan/domain in INR/USD/EUR, admin crawl of 77 pages, security probe):
+    Turbo yearly gives one .com/.in registration its first year free (`Cart::applyFreeDomains`, `PricingService::freeDomainTlds`);
+    checkout plan-domain errors show; each cart domain suggested to one plan; admin edits a client's profile + address
+    (`admin.clients.details`); a renewal marked done before the queue runs is not queued again; security headers,
+    trusted hosts, email change needs password + code, password change signs out other devices, drafts hidden from
+    clients, test payment only on unpaid invoices and off by default; composer audit clean. Tests: 307 passing.
 
 ## (b) Architecture notes
 

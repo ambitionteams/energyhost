@@ -85,7 +85,7 @@
                     <x-slot:head><th scope="col">Invoice</th><th scope="col">Date</th><th scope="col" class="num">Total</th><th scope="col">Status</th></x-slot:head>
                     @foreach ($invoices as $invoice)
                         <tr>
-                            <td><a href="{{ route('admin.invoices.show', $invoice) }}" class="font-semibold text-cobalt hover:underline">{{ $invoice->displayNumber() }}</a></td>
+                            <td>@can('invoices.view')<a href="{{ route('admin.invoices.show', $invoice) }}" class="font-semibold text-cobalt hover:underline">{{ $invoice->displayNumber() }}</a>@else<span class="font-semibold text-ink">{{ $invoice->displayNumber() }}</span>@endcan</td>
                             <td class="whitespace-nowrap">{{ $invoice->created_at->format('j M Y') }}</td>
                             <td class="num whitespace-nowrap font-semibold text-ink"><x-money :amount="$invoice->total" :currency="$invoice->currency" /></td>
                             <td><x-status :status="$invoice->status" /></td>
@@ -190,7 +190,7 @@
                             </li>
                         @endforeach
                     </ul>
-                    <x-ui.button variant="link" :href="route('admin.wallet', ['q' => $client->email])" class="mt-1">All wallet activity</x-ui.button>
+                    @can('wallet.view')<x-ui.button variant="link" :href="route('admin.wallet', ['q' => $client->email])" class="mt-1">All wallet activity</x-ui.button>@endcan
                 @endif
             </div>
             @if ($staff->hasPermission('wallet.topup'))
@@ -214,6 +214,17 @@
                 </form>
             @endif
         </x-ui.card>
+
+        @if ($staff->hasPermission('clients.edit') && $client->role === 'client')
+            <x-ui.card as="section" id="details" class="scroll-mt-24" title="Profile and billing address" description="Needed for GST before you place an order for this client. New invoices use it; issued invoices keep theirs.">
+                <form method="POST" action="{{ route('admin.clients.details', $client) }}" class="grid gap-4" novalidate>
+                    @csrf @method('PUT')
+                    <x-ui.field name="email" id="cd-email" label="Email" type="email" :value="$client->email" required />
+                    <x-form.billing-fields :user="$client" />
+                    <x-ui.button variant="primary" icon="save" class="w-fit">Save details</x-ui.button>
+                </form>
+            </x-ui.card>
+        @endif
 
         @if ($staff->hasPermission('clients.edit'))
             <x-ui.card as="section" title="Access" description="Role and whether the account can sign in.">

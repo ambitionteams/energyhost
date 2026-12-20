@@ -219,4 +219,31 @@ class AdminWorkflowTest extends BillingTestCase
             $this->get($prefix.$path)->assertNotFound();
         }
     }
+
+    public function test_admin_completes_a_clients_profile_and_address(): void
+    {
+        $client = User::factory()->create(['role' => 'client']);
+        $this->actingAs($this->admin())->put(route('admin.clients.details', $client), [
+            'email' => 'Updated@Example.test', 'name' => 'Asha Rao', 'phone' => '+91 98765 43210',
+            'address_line1' => '12 MG Road', 'city' => 'Pune', 'state' => '27', 'postcode' => '411001', 'country' => 'IN',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $client->refresh();
+        $this->assertSame('updated@example.test', $client->email);
+        $this->assertSame('Pune', $client->city);
+        $this->assertTrue(\App\Models\AuditLog::where('action', 'client.details_updated')->exists());
+    }
+
+    public function test_a_renewal_marked_done_before_the_queue_runs_is_not_queued_again(): void
+    {
+        $user = User::factory()->create();
+        $domain = \App\Models\Domain::create([
+            'user_id' => $user->id, 'name' => 'renew-once.in', 'tld' => 'in', 'status' => 'active', 'currency' => 'INR',
+            'recurring_amount' => 999, 'expires_at' => now()->addYear(), 'pending_action' => null,
+        ]);
+
+        // Staff already pressed Mark renewed: the late queued job must leave it alone.
+        app(\App\Services\Registrars\DomainOperations::class)->renew($domain, 1);
+        $this->assertNull($domain->fresh()->pending_action);
+    }
 }

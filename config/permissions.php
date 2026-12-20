@@ -148,6 +148,7 @@ return [
         'admin.clients.pin' => 'clients.view',
         'admin.clients.bulk' => 'clients.edit',
         'admin.clients.update' => 'clients.edit',
+        'admin.clients.details' => 'clients.edit',
         'admin.clients.create' => 'clients.edit',
         'admin.clients.impersonate' => 'clients.login_as',
         'admin.clients.store' => 'clients.edit',

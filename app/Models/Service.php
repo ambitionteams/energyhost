@@ -82,7 +82,10 @@ class Service extends Model
     {
         $pricing = app(PricingService::class);
 
-        return ($pricing->group($this->group)['name'] ?? ucfirst($this->group)).' — '.($this->plan()['name'] ?? $this->plan_slug);
+        // A plan taken off sale keeps its name on the services already sold.
+        $plan = $this->plan()['name'] ?? \App\Models\HostingPlan::where('slug', $this->plan_slug)->value('name') ?? $this->plan_slug;
+
+        return ($pricing->group($this->group)['name'] ?? ucfirst($this->group)).' — '.$plan;
     }
 
     public function cycleLabel(): string

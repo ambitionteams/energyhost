@@ -226,6 +226,21 @@ class ClientController extends Controller
             ->with('status', 'Email queued to resend to '.$user->email.'.');
     }
 
+    /** Name, email, phone and billing address, so staff can complete a client they created before ordering for them. */
+    public function updateDetails(\App\Http\Requests\AdminClientDetailsRequest $request, User $user): RedirectResponse
+    {
+        abort_unless($user->role === 'client', 404);
+        $email = strtolower($request->validated('email'));
+        $changed = array_keys(array_diff_assoc(
+            array_map('strval', $request->billingDetails() + ['email' => $email]),
+            array_map('strval', $user->only([...array_keys($request->billingDetails()), 'email'])),
+        ));
+        $user->update($request->billingDetails() + ['email' => $email]);
+        Audit::log('client.details_updated', $user, ['changed' => $changed]);
+
+        return redirect()->to(route('admin.clients.show', $user).'#details')->with('status', 'Client details saved. New invoices use this address.');
+    }
+
     /** Account status (clients.edit) and, with staff.manage, the role. */
     public function update(Request $request, User $user): RedirectResponse
     {

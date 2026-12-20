@@ -104,8 +104,10 @@ class DomainOperations
     /** Called once a renewal is paid: queues the renewal for staff, or renews through the API (TLD auto-purchase on). */
     public function renew(Domain $domain, int $years): array
     {
+        // markPaid() already queued the renewal (pending_action = renew). If it is no longer pending, staff pressed
+        // Mark renewed before this queued job ran: queuing it again would add the years a second time.
         if ($domain->pending_action !== 'renew') {
-            $domain->forceFill(['pending_action' => 'renew', 'pending_years' => max(1, $years), 'pending_since' => now()])->save();
+            return [true, self::PENDING_MESSAGES['renew']];
         }
         Audit::log('domain.awaiting_renewal', $domain, ['years' => $domain->pending_years]);
 

@@ -180,7 +180,8 @@ class PricingController extends Controller
         Audit::log('pricing.plan_added', null, ['slug' => $plan->slug, 'group' => $group]);
 
         return redirect()->to(route('admin.pricing').'#group-'.$group)
-            ->with('status', "{$plan->name} added to ".$this->groupName($group).' and on sale now. Add a server package below to automate it.');
+            ->with('status', "{$plan->name} added to ".$this->groupName($group).' and on sale now.'
+                .($plan->server_module && $plan->server_package ? ' Orders are set up automatically.' : ' Add a server package below to automate it.'));
     }
 
     public function tlds(Request $request): RedirectResponse

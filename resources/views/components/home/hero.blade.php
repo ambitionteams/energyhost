@@ -1,6 +1,6 @@
 {{--
-    Homepage hero (centred). A component so a theme can replace just the hero (resources/themes/{slug}/views/components/home/hero.blade.php)
-    and keep the rest of the homepage. The domain search sits in the middle at full width, so its live results open
+    Homepage hero (centred), kept as its own component.
+    The domain search sits in the middle at full width, so its live results open
     straight down without moving anything beside them. Data: PricingService (cheapest plans, free-domain offer) and
     config('ambition.home') (headline, lead, shortcuts).
 --}}
