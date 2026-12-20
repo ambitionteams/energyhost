@@ -195,4 +195,13 @@ class AdminWorkflowTest extends BillingTestCase
         $this->assertNotNull($service->fresh()->activated_at);
         $this->post(route('admin.services.action', $service), ['action' => 'activate'])->assertSessionHas('error');
     }
+
+    public function test_a_panel_vps_node_needs_the_default_os_template(): void
+    {
+        $this->actingAs($this->admin());
+        $base = ['name' => 'VZ', 'driver' => 'virtualizor', 'hostname' => 'vz1.example.net', 'is_active' => '1',
+            'credentials' => ['virtualizor_api_key' => 'K', 'virtualizor_api_pass' => 'P']];
+        $this->post(route('admin.vps-nodes.store'), $base)->assertSessionHasErrors('os_templates.ubuntu-24.04');
+        $this->post(route('admin.vps-nodes.store'), $base + ['os_templates' => ['ubuntu-24.04' => '100']])->assertRedirect(route('admin.vps-nodes'));
+    }
 }

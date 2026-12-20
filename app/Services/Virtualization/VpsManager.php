@@ -200,6 +200,9 @@ class VpsManager
         }
         $panelPackage = (string) self::packageFor($package, $node->driver);
         $template = $node->template((string) config('virtualization.default_os')) ?? (array_values(array_filter($node->os_templates ?? []))[0] ?? '');
+        if ($template === '' && $node->driver === 'simulator') {
+            $template = (string) config('virtualization.default_os');
+        }
         if ($template === '' && $node->driver !== 'proxmox') {
             throw new VirtualizationException("{$node->name} has no OS template for ".config('virtualization.default_os').'. Fill in the node\'s operating systems.');
         }

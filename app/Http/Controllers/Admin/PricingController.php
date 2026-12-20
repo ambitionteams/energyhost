@@ -47,7 +47,7 @@ class PricingController extends Controller
             // Package names loaded from each panel ("Load packages" at /{admin}/servers): the plan's package becomes a select.
             'serverPackages' => Server::packagesByModule(),
             'agents' => collect(config('energyhost.agent_list'))->mapWithKeys(fn ($a) => [$a[0] => $a[1]])->all(),
-            'modules' => Server::MODULES + [\App\Services\Provisioning\Provisioner::VPS_MODULE => ['label' => 'VPS node (Virtualizor / Proxmox / SolusVM)']],
+            'modules' => Server::MODULES + [\App\Services\Provisioning\Provisioner::VPS_MODULE => ['label' => 'VPS node (Virtualizor / Proxmox / SolusVM / KVM)']],
         ]);
     }
 

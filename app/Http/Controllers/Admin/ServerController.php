@@ -61,7 +61,7 @@ class ServerController extends Controller
         $result = $provisioner->driver($server)->testConnection();
         Audit::log('server.tested', $server, ['ok' => $result['ok']]);
 
-        return redirect()->route('admin.servers')->with($result['ok'] ? 'status' : 'error', "{$server->name}: {$result['message']}");
+        return redirect()->route('admin.servers')->with($result['ok'] ? 'status' : 'error', "{$server->name}: ".($result['ok'] ? $result['message'] : $this->readable($result['message'], $server)));
     }
 
     /** Reads the package list from WHM (listpkgs) or DirectAdmin (CMD_API_PACKAGES_USER) and stores the names on the server. */
@@ -72,7 +72,7 @@ class ServerController extends Controller
         } catch (ProvisioningException $e) {
             Audit::log('server.packages_failed', $server, ['error' => $e->getMessage()]);
 
-            return back()->with('error', "{$server->name}: {$e->getMessage()}");
+            return back()->with('error', "{$server->name}: ".$this->readable($e->getMessage(), $server));
         }
         $server->update(['packages' => $packages, 'packages_loaded_at' => now()]);
         Audit::log('server.packages_loaded', $server, ['count' => count($packages)]);
@@ -125,5 +125,20 @@ class ServerController extends Controller
         }
 
         return $data;
+    }
+
+    /** Low-level network errors (cURL) in plain words; the raw text stays in the audit log. */
+    private function readable(string $message, Server $server): string
+    {
+        if (preg_match('/cURL error (6|7|28|35|60)\b/', $message, $m)) {
+            return match ($m[1]) {
+                '6' => "The hostname {$server->hostname} could not be found. Check the spelling and DNS.",
+                '28' => "{$server->hostname} did not answer in time. Check the port and that the firewall allows this site's IP.",
+                '60', '35' => "Could not open a secure (TLS) connection to {$server->hostname}. Check the port and the SSL certificate.",
+                default => "Could not connect to {$server->hostname}. Check the hostname, port and firewall.",
+            };
+        }
+
+        return $message;
     }
 }

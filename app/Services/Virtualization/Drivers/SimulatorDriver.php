@@ -101,7 +101,9 @@ class SimulatorDriver implements VpsDriverInterface
         if ($spec->package === '') {
             throw new VirtualizationException('The simulator needs a plan id.');
         }
-        $vmId = (string) (1000 + Cache::increment("vps-sim-seq:{$this->node->id}"));
+        $seq = "vps-sim-seq:{$this->node->id}";
+        Cache::add($seq, 0); // increment on a missing key returns false on some stores (database): start the counter first
+        $vmId = (string) (1000 + (int) Cache::increment($seq));
         $os = array_search($spec->template, $this->node->os_templates ?? [], true) ?: $spec->template;
         Cache::forever($this->key($vmId), [
             'state' => 'running', 'os' => $os, 'hostname' => $spec->hostname, 'package' => $spec->package,

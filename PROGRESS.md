@@ -39,7 +39,16 @@ this file tracks EnergyHost from its first commit.
     Saved with `hosting_plans.custom = true` (migration 2026_12_20_000002), listed with catalogue plans, sold on the
     group's page (VPS/agent pages build their cards from the group, compare table keeps the 3 catalogue plans).
     Each plan also has an editable **Features** list.
-13. Tests: 303 passing (`php artisan test`), `npm run build` clean (`tests/Feature/Admin/AdminWorkflowTest.php`).
+13. Admin > Clients > client > **Login as client** (`admin.clients.impersonate`, permission `clients.login_as`, audited,
+    client accounts only) with a "Back to admin" bar (`impersonate.leave`). Staff opening `/dashboard` go to the admin
+    (`client.area` middleware; Security page stays open). Staff 2FA requirement is an admin setting
+    (`site_settings.admin_require_2fa`, off by default; `.env` ADMIN_REQUIRE_2FA is no longer read).
+14. Paid services stay **pending** until the provisioner builds them (plan with server module + package) or staff press
+    **Mark active** (service page, list menu, bulk). Panel VPS nodes must have the default OS template.
+15. Browser QA by three testers (client checkout INR/USD/EUR + GST, admin automation with the simulator VPS node,
+    public site + 360px): fixes for chat price answers, cart gap, 360px overflow, contact company line, wallet currency,
+    simulator VM ids, readable server connection errors.
+16. Tests: 309 passing (`php artisan test`), `npm run build` clean (`tests/Feature/Admin/AdminWorkflowTest.php`).
 
 ## (b) Architecture notes
 

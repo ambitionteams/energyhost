@@ -131,6 +131,13 @@ class VpsNodeController extends Controller
         }
 
         $data['os_templates'] = array_filter(array_intersect_key($data['os_templates'] ?? [], config('virtualization.os')), 'filled') ?: null;
+        // Automatic VPS orders install the default OS: a panel node without a template for it could never build one.
+        $defaultOs = (string) config('virtualization.default_os');
+        if (($request->has('os_templates') || ! $node) && ! in_array($data['driver'], ['proxmox', 'simulator'], true) && blank($data['os_templates'][$defaultOs] ?? null)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                "os_templates.{$defaultOs}" => 'Enter the panel template for '.(config("virtualization.os.{$defaultOs}") ?? $defaultOs).': new VPS orders are installed with it.',
+            ]);
+        }
         // Inputs are named create_options[{driver}_{option}]; only the selected driver's options are kept.
         $options = array_keys(VpsNode::CREATE_OPTIONS[$data['driver']] ?? []);
         $data['create_options'] = array_filter(array_combine($options, array_map(fn ($o) => $data['create_options'][$data['driver'].'_'.$o] ?? null, $options)) ?: [], 'filled') ?: null;
