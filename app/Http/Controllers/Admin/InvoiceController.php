@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Mail\InvoiceReminder;
+use App\Models\CreditNote;
+use App\Models\Invoice;
+use App\Services\Billing\BillingService;
+use App\Services\Billing\CreditNotePdf;
+use App\Services\Billing\InvoicePdf;
+use App\Services\Billing\RefundService;
+use App\Support\AdminTable;
+use App\Support\Audit;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class InvoiceController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $perPage = AdminTable::perPage($request);
+
+        return view('admin.invoices.index', [
+            'q' => trim((string) $request->query('q')),
+            'perPage' => $perPage,
+            'perPageOptions' => AdminTable::perPageOptions(),
+            'invoices' => $this->filteredQuery($request)->paginate($perPage)->withQueryString(),
+        ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $query = $this->filteredQuery($request);
+        Audit::log('invoice.exported', null, ['filters' => $request->only(['q', 'status'])]);
+
+        return AdminTable::streamCsv(
+            'invoices-'.now()->format('Y-m-d').'.csv',
+            [
+                'ID', 'Invoice #', 'Type', 'Client #', 'Client Name', 'Client Email',
+                'Date', 'Due Date', 'Paid Date', 'Subtotal', 'CGST', 'SGST', 'IGST', 'Total', 'Currency', 'Status',
+            ],
+            function () use ($query) {
+                foreach ($query->cursor() as $invoice) {
+                    $status = $invoice->status === 'unpaid' && $invoice->due_at?->lt(today()) ? 'overdue' : $invoice->status;
+                    yield [
+                        $invoice->id,
+                        $invoice->displayNumber(),
+                        $invoice->type,
+                        $invoice->user?->client_number ? '#'.$invoice->user->client_number : '',
+                        $invoice->user?->name ?? '',
+                        $invoice->user?->email ?? '',
+                        $invoice->created_at?->toDateString() ?? '',
+                        $invoice->due_at?->toDateString() ?? '',
+                        $invoice->paid_at?->toDateString() ?? '',
+                        number_format((float) $invoice->subtotal, 2, '.', ''),
+                        number_format((float) $invoice->cgst, 2, '.', ''),
+                        number_format((float) $invoice->sgst, 2, '.', ''),
+                        number_format((float) $invoice->igst, 2, '.', ''),
+                        number_format((float) $invoice->total, 2, '.', ''),
+                        $invoice->currency,
+                        $status,
+                    ];
+                }
+            }
+        );
+    }
+
+    public function bulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'bulk_action' => ['required', Rule::in(['remind', 'cancel'])],
+            'ids' => ['required', 'array', 'min:1', 'max:100'],
+            'ids.*' => ['integer'],
+        ], [
+            'ids.required' => 'Select at least one invoice first.',
+        ]);
+
+        $invoices = Invoice::with('user')->whereIn('id', $data['ids'])->get();
+        $processed = 0;
+        $skipped = 0;
+
+        foreach ($invoices as $invoice) {
+            if ($invoice->status !== 'unpaid') {
+                $skipped++;
+                continue;
+            }
+
+            if ($data['bulk_action'] === 'cancel') {
+                $invoice->update(['status' => 'cancelled']);
+                Audit::log('invoice.cancelled', $invoice);
+            } else {
+                $isOverdue = $invoice->due_at?->lt(today()) ?? false;
+                $kind = $isOverdue ? 'overdue' : 'reminder';
+                $days = $isOverdue ? 0 : max(0, (int) today()->diffInDays($invoice->due_at, false));
+                Mail::to($invoice->user)->send(new InvoiceReminder($invoice, $kind, $days));
+            }
+            $processed++;
+        }
+
+        Audit::log('invoice.bulk_action', null, [
+            'action' => $data['bulk_action'],
+            'selected' => $invoices->count(),
+            'processed' => $processed,
+            'skipped' => $skipped,
+        ]);
+
+        $verb = $data['bulk_action'] === 'cancel' ? 'Cancelled' : 'Sent reminders for';
+        $msg = "{$verb} {$processed} ".str('invoice')->plural($processed).'.';
+        if ($skipped > 0) {
+            $msg .= " {$skipped} skipped (only unpaid invoices apply).";
+        }
+
+        return back()->with($processed > 0 ? 'status' : 'error', $msg);
+    }
+
+    public function show(Invoice $invoice): View
+    {
+        return view('admin.invoices.show', ['invoice' => $invoice->load('items', 'payments', 'user', 'creditNotes.issuedBy')]);
+    }
+
+    public function pdf(Invoice $invoice, InvoicePdf $pdf): Response
+    {
+        abort_if($invoice->isMassPay(), 404);
+
+        return response($pdf->render($invoice), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$pdf->filename($invoice).'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Robots-Tag' => 'noindex',
+        ]);
+    }
+
+    public function creditNotePdf(Invoice $invoice, CreditNote $creditNote, CreditNotePdf $pdf): Response
+    {
+        abort_unless($creditNote->invoice_id === $invoice->id, 404);
+
+        return response($pdf->render($creditNote), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$pdf->filename($creditNote).'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Robots-Tag' => 'noindex',
+        ]);
+    }
+
+    public function refund(Request $request, Invoice $invoice, RefundService $refunds): RedirectResponse
+    {
+        abort_unless(in_array($invoice->status, ['paid', 'partially_refunded'], true) && ! $invoice->isMassPay(), 404);
+
+        $data = $request->validateWithBag('refund', [
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'method' => ['required', Rule::in(array_keys(CreditNote::METHODS))],
+            'reference' => ['required_unless:method,wallet', 'nullable', 'string', 'max:120'],
+            'reason' => ['required', 'string', 'max:255'],
+        ], [
+            'reference.required_unless' => 'Enter the gateway refund ID or bank/UPI reference (leave empty only when crediting wallet).',
+        ]);
+
+        try {
+            $note = $refunds->issue(
+                $invoice,
+                $request->user(),
+                (float) $data['amount'],
+                $data['method'],
+                $data['reason'],
+                $data['reference'] ?? null
+            );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e->errorBag('refund');
+        }
+
+        return back()->with('status', "Issued credit note {$note->number} for {$note->currency} ".number_format((float) $note->total, 2).'.');
+    }
+
+    /** Records an offline payment (bank transfer, cheque, cash) through the same idempotent path as the gateways. */
+    public function markPaid(Request $request, Invoice $invoice, BillingService $billing): RedirectResponse
+    {
+        abort_unless($invoice->status === 'unpaid', 404);
+        $data = $request->validate([
+            'method' => ['required', Rule::in(['bank', 'upi', 'cheque', 'cash'])],
+            'reference' => ['required', 'string', 'max:80'],
+        ]);
+        $billing->markPaid($invoice, 'manual', 'manual-'.$invoice->id.'-'.$data['reference'], (float) $invoice->total, $invoice->currency,
+            null, ['method' => $data['method'], 'reference' => $data['reference'], 'recorded_by' => $request->user()->id]);
+        Audit::log('invoice.marked_paid', $invoice, $data);
+
+        return back()->with('status', 'Payment recorded. The invoice is paid and its services are being activated.');
+    }
+
+    public function cancel(Invoice $invoice): RedirectResponse
+    {
+        abort_unless($invoice->status === 'unpaid', 404);
+        $invoice->update(['status' => 'cancelled']);
+        Audit::log('invoice.cancelled', $invoice);
+
+        return back()->with('status', 'Invoice cancelled.');
+    }
+
+    private function filteredQuery(Request $request): Builder
+    {
+        $status = $request->query('status');
+        $q = trim((string) $request->query('q'));
+
+        return Invoice::with('user')
+            ->when($status === 'overdue', fn ($query) => $query->where('status', 'unpaid')->whereDate('due_at', '<', today()))
+            ->when($status && $status !== 'overdue', fn ($query) => $query->where('status', $status))
+            ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('number', 'like', "%{$q}%")->orWhere('id', ctype_digit($q) ? (int) $q : -1)
+                ->orWhereHas('user', fn ($u) => $u->where('email', 'like', "%{$q}%"))))
+            ->latest('id');
+    }
+}

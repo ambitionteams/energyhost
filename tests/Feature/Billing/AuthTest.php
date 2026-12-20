@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature\Billing;
+
+use App\Mail\EmailVerificationCode;
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+
+class AuthTest extends BillingTestCase
+{
+    private function details(array $overrides = []): array
+    {
+        return $overrides + [
+            'account_type' => 'personal', 'name' => 'Priya Shah', 'email' => 'Priya@Example.in',
+            'phone_country' => 'IN', 'phone' => '98200 11111',
+            'password' => 'monsoon26', 'password_confirmation' => 'monsoon26',
+        ];
+    }
+
+    public function test_auth_pages_render_light_and_noindex(): void
+    {
+        foreach (['register', 'password.request', 'login'] as $route) {
+            $this->get(route($route))->assertOk()->assertSee('hero-light', false)->assertSee('<meta name="robots" content="noindex">', false);
+        }
+        $this->get(route('register'))->assertSee('Account type')->assertSee('For a company, with GST / VAT / Tax ID')
+            ->assertSee('+91 India')->assertSee('We do not send SMS codes.')->assertSee('6-digit code');
+    }
+
+    public function test_registration_validates_account_type_company_phone_and_password(): void
+    {
+        $this->post(route('register.store'), $this->details(['account_type' => 'business', 'company' => '', 'tax_id' => '24ABCDE1234F1Z9', 'phone' => 'abc', 'password' => 'short1', 'password_confirmation' => 'short1']))
+            ->assertSessionHasErrors(['company', 'tax_id', 'phone', 'password']);
+        $this->post(route('register.store'), $this->details(['account_type' => 'reseller']))->assertSessionHasErrors('account_type');
+        $this->post(route('register.store'), $this->details(['phone_country' => 'OTHER', 'phone' => '20 7946 0000']))->assertSessionHasErrors('phone');
+        $this->assertGuest();
+    }
+
+    public function test_registration_emails_a_code_that_must_be_entered_before_checkout(): void
+    {
+        Mail::fake();
+        $this->post(route('cart.add'), ['type' => 'plan', 'slug' => 'shared-starter', 'cycle' => 'annually']);
+        $this->get(route('checkout'))->assertRedirect(route('login'));
+
+        $this->post(route('register.store'), $this->details(['account_type' => 'business', 'company' => 'Shah Textiles', 'tax_id' => '24aapfu0939f1z1']))
+            ->assertRedirect(route('verify-email'));
+
+        $user = User::sole();
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(['priya@example.in', '+91 98200 11111', 'IN', 'business', 'Shah Textiles', '24AAPFU0939F1Z1'], [$user->email, $user->phone, $user->country, $user->account_type, $user->company, $user->gstin]);
+        $this->assertNull($user->email_verified_at);
+
+        $code = null;
+        Mail::assertSent(EmailVerificationCode::class, function (EmailVerificationCode $mail) use (&$code) {
+            $code = $mail->code;
+
+            return $mail->hasTo('priya@example.in');
+        });
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+
+        // Checkout waits for the code; a wrong code counts as a try.
+        $this->get(route('checkout'))->assertRedirect(route('verify-email'));
+        $this->get(route('verify-email'))->assertOk()->assertSee('priya@example.in');
+        $wrong = $code === '000000' ? '111111' : '000000';
+        $this->post(route('verify-email.check'), ['code' => $wrong])->assertSessionHasErrors('code');
+        $this->assertSame(1, $user->fresh()->email_code_attempts);
+        $this->post(route('verify-email.resend'))->assertSessionHasErrors('code'); // once a minute
+
+        $this->post(route('verify-email.check'), ['code' => substr($code, 0, 3).' '.substr($code, 3)])->assertRedirect(route('checkout'));
+        $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->get(route('checkout'))->assertOk()->assertSee('Billing address'); // address is asked at checkout
+    }
+
+    public function test_a_code_expires_and_a_new_one_can_be_sent(): void
+    {
+        Mail::fake();
+        $this->post(route('register.store'), $this->details(['phone_country' => 'AE', 'phone' => '50 123 4567', 'account_type' => 'business', 'company' => 'Gulf Web LLC', 'tax_id' => '100123456700003']));
+        $user = User::sole();
+        $this->assertSame(['+971 50 123 4567', 'AE', null, '100123456700003'], [$user->phone, $user->country, $user->gstin, $user->tax_id]);
+
+        $this->travel(16)->minutes();
+        $this->post(route('verify-email.check'), ['code' => '123456'])->assertSessionHasErrors(['code' => 'This code has expired. Send a new one.']);
+        $this->post(route('verify-email.resend'))->assertSessionHas('status');
+        Mail::assertSent(EmailVerificationCode::class, 2);
+    }
+    public function test_password_reset_by_email_link(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create(['email' => 'reset@example.in']);
+
+        $this->post(route('password.email'), ['email' => 'nobody@example.in'])->assertSessionHas('status');
+        $this->post(route('password.email'), ['email' => 'reset@example.in'])->assertSessionHas('status');
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $n) use ($user) {
+            $this->get(route('password.reset', ['token' => $n->token, 'email' => $user->email]))->assertOk()->assertSee('Choose a new password');
+            $this->post(route('password.update'), ['token' => $n->token, 'email' => $user->email, 'password' => 'newpass2026', 'password_confirmation' => 'newpass2026'])
+                ->assertRedirect(route('login'));
+
+            return true;
+        });
+        $this->assertTrue(Hash::check('newpass2026', $user->fresh()->password));
+    }
+}

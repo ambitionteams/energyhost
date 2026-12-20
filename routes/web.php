@@ -1,0 +1,401 @@
+<?php
+
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\EmailVerificationController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Client;
+use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CurrencyController;
+use App\Http\Controllers\DomainController;
+use App\Http\Controllers\SeoController;
+use App\Http\Controllers\WebhookController;
+use App\Services\Pricing\PricingService;
+use Illuminate\Support\Facades\Route;
+
+/*
+| ZERO BROKEN LINKS: every link in the header, footer and pages must point to a
+| named route below (use route('name') or PricingService::groupUrl(), never a hardcoded path).
+| RouteAuditTest crawls every internal link from "/" and must pass before every commit.
+*/
+
+// Home
+Route::view('/', 'home')->name('home');
+
+// Hosting products: one dedicated page each. Group → route mapping lives in config/ambition_pricing.php.
+Route::view('/hosting/unlimited', 'hosting.unlimited')->name('hosting.unlimited');
+Route::view('/hosting/shared', 'hosting.shared')->name('hosting.shared');            // "Premium Hosting"
+Route::view('/hosting/cloud', 'hosting.cloud')->name('hosting.cloud');
+Route::view('/hosting/wordpress', 'hosting.wordpress')->name('hosting.wordpress');
+Route::view('/hosting/vps', 'hosting.vps')->name('hosting.vps');            // 39 self-managed VPS plans (#plans) + managed tab (#managed)
+Route::view('/hosting/managed-vps', 'hosting.managed-vps')->name('hosting.managed-vps');
+// AI Hosting is retired (owner, 2026-12-12): the old URL 301s to the AI Agent VPS page.
+Route::get('/ai-hosting', fn () => redirect()->route('hosting.agent', [], 301))->name('legacy.ai-hosting');
+Route::view('/agent-hosting', 'hosting.agent-vps')->name('hosting.agent');
+Route::view('/hosting/agency', 'hosting.agency')->name('hosting.agency'); // Agency hosting (owner, 2026-12-10; was retired, now sold again)   // AI Agent VPS (live URL kept: ambitionhost.in/agent-hosting)
+Route::view('/email', 'products.email')->name('email');
+Route::view('/email/google-workspace', 'products.workspace')->name('email.workspace');
+Route::view('/offers', 'pages.offers')->name('offers');
+Route::view('/sales', 'pages.sales')->name('sales');
+
+// Old Phase 2 URLs → permanent redirects to the new pages (keeps shared links and search rankings).
+foreach (config('ambition_pricing.groups') as $group => $meta) {
+    if (! empty($meta['legacy_path'])) {
+        Route::get($meta['legacy_path'], fn (PricingService $pricing) => redirect($pricing->groupUrl($group), 301))
+            ->name("legacy.{$group}");
+    }
+}
+
+// URLs of the live WHMCS-era site (ambitionhost.in/*.php, /user/*) → 301 to the matching page here (config: ambition.live_redirects).
+foreach (config('ambition.live_redirects') as $i => [$path, $route, $anchor]) {
+    Route::get($path, fn () => redirect(route($route).($anchor ? "#{$anchor}" : ''), 301))->name("legacy.live.{$i}");
+}
+
+// Domains (native availability + transfers, no WHMCS)
+Route::get('/domains', [DomainController::class, 'index'])->name('domains.index');
+Route::view('/domains/transfer', 'pages.domain-transfer')->name('domains.transfer');
+Route::get('/domains/check', [DomainController::class, 'check'])->middleware('throttle:30,1,domains.check')->name('domains.check');
+
+// Company, support & legal
+Route::view('/about', 'pages.about')->name('about');
+Route::get('/contact', [ContactController::class, 'show'])->name('contact');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1,contact.store')->name('contact.store');
+Route::view('/status', 'pages.status')->name('status');
+Route::view('/terms', 'legal.terms')->name('legal.terms');
+Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
+Route::view('/refund-policy', 'legal.refund')->name('legal.refund');
+Route::view('/acceptable-use', 'legal.aup')->name('legal.aup');
+
+// SEO
+Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
+
+// Currency (no-JS fallback; JS switcher updates in place)
+Route::get('/currency/{code}', CurrencyController::class)->where('code', '[A-Za-z]{3}')->name('currency.switch');
+
+// Cart (native; prices recalculated on every view)
+Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
+Route::post('/cart/promo', [CartController::class, 'applyPromo'])->middleware('throttle:10,1,cart.promo')->name('cart.promo');
+Route::delete('/cart/promo', [CartController::class, 'removePromo'])->name('cart.promo.remove');
+Route::post('/cart/{id}/cycle', [CartController::class, 'cycle'])->name('cart.cycle');
+Route::delete('/cart/{id}', [CartController::class, 'remove'])->name('cart.remove');
+
+// Accounts
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1,login.store')->name('login.store');
+    Route::get('/login/two-factor', [LoginController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('/login/two-factor', [LoginController::class, 'verify'])->middleware('throttle:6,1,two-factor.verify')->name('two-factor.verify');
+    Route::get('/register', [RegisterController::class, 'show'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:6,1,register.store')->name('register.store');
+    Route::get('/forgot-password', [PasswordResetController::class, 'request'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'email'])->middleware('throttle:5,1,password.email')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'update'])->middleware('throttle:5,1,password.update')->name('password.update');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    // 6-digit email code (sent at sign-up), required before checkout by the `email.code` middleware
+    Route::get('/verify-email', [EmailVerificationController::class, 'show'])->name('verify-email');
+    Route::post('/verify-email', [EmailVerificationController::class, 'verify'])->middleware('throttle:10,1,verify-email.check')->name('verify-email.check');
+    Route::post('/verify-email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:5,10,verify-email.resend')->name('verify-email.resend');
+
+    // Checkout: billing address -> review with GST -> order + invoice -> gateway
+    Route::middleware('email.code')->group(function () {
+        Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
+        Route::post('/checkout/address', [CheckoutController::class, 'saveAddress'])->name('checkout.address');
+        Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1,checkout.store')->name('checkout.store');
+    });
+
+    // Client area
+    Route::prefix('dashboard')->name('dashboard.')->group(function () {
+        Route::get('/services', [Client\ServiceController::class, 'index'])->name('services');
+        Route::get('/services/{service}', [Client\ServiceController::class, 'show'])->name('services.show');
+        Route::post('/services/{service}/renew', [Client\ServiceController::class, 'renew'])->name('services.renew');
+        Route::post('/services/{service}/upgrade', [Client\ServiceController::class, 'upgrade'])->name('services.upgrade');
+        Route::post('/services/{service}/downgrade', [Client\ServiceController::class, 'downgrade'])->name('services.downgrade');
+        Route::post('/services/{service}/sso', [Client\ServiceController::class, 'sso'])->middleware('throttle:10,1,services.sso')->name('services.sso');
+
+        Route::get('/domains', [Client\DomainController::class, 'index'])->name('domains');
+        Route::get('/domains/{domain}', [Client\DomainController::class, 'show'])->name('domains.show');
+        Route::put('/domains/{domain}/nameservers', [Client\DomainController::class, 'nameservers'])->name('domains.nameservers');
+        Route::put('/domains/{domain}/auto-renew', [Client\DomainController::class, 'autoRenew'])->name('domains.auto-renew');
+        Route::put('/domains/{domain}/lock', [Client\DomainController::class, 'lock'])->middleware('throttle:10,1,domains.lock')->name('domains.lock');
+        Route::post('/domains/{domain}/dns', [Client\DomainController::class, 'storeDns'])->middleware('throttle:30,1,domains.dns.store')->name('domains.dns.store');
+        Route::put('/domains/{domain}/dns/{record}', [Client\DomainController::class, 'updateDns'])->middleware('throttle:30,1,domains.dns.update')->name('domains.dns.update');
+        Route::get('/domains/{domain}/dns/export', [Client\DomainController::class, 'exportDns'])->name('domains.dns.export');
+        Route::post('/domains/{domain}/dns/enable', [Client\DomainController::class, 'enableDns'])->middleware('throttle:5,1,domains.dns.enable')->name('domains.dns.enable');
+        Route::delete('/domains/{domain}/dns/{record}', [Client\DomainController::class, 'destroyDns'])->middleware('throttle:30,1,domains.dns.destroy')->name('domains.dns.destroy');
+        Route::post('/domains/{domain}/epp', [Client\DomainController::class, 'epp'])->middleware('throttle:5,1,domains.epp')->name('domains.epp');
+        Route::post('/domains/{domain}/renew', [Client\DomainController::class, 'renew'])->name('domains.renew');
+
+        Route::get('/wallet', [Client\WalletController::class, 'index'])->name('wallet');
+        Route::get('/search', Client\SearchController::class)->middleware('throttle:30,1,dashboard.search')->name('search');
+        Route::view('/order', 'dashboard.order')->name('order');
+
+        Route::get('/vps', [Client\VpsController::class, 'index'])->name('vps');
+        Route::get('/vps/{service}', [Client\VpsController::class, 'show'])->name('vps.show');
+        Route::get('/vps/{service}/status', [Client\VpsController::class, 'status'])->middleware('throttle:30,1,dashboard.vps.status')->name('vps.status');
+        Route::post('/vps/{service}/power', [Client\VpsController::class, 'power'])->middleware('throttle:10,1,dashboard.vps.power')->name('vps.power');
+        Route::post('/vps/{service}/reinstall', [Client\VpsController::class, 'reinstall'])->middleware('throttle:3,10,dashboard.vps.reinstall')->name('vps.reinstall');
+        Route::post('/vps/{service}/password', [Client\VpsController::class, 'password'])->middleware('throttle:3,10,dashboard.vps.password')->name('vps.password');
+        Route::post('/vps/{service}/console', [Client\VpsController::class, 'console'])->middleware('throttle:10,1,dashboard.vps.console')->name('vps.console');
+        Route::post('/ssh-keys', [Client\SshKeyController::class, 'store'])->middleware('throttle:10,1,dashboard.ssh-keys.store')->name('ssh-keys.store');
+        Route::delete('/ssh-keys/{key}', [Client\SshKeyController::class, 'destroy'])->name('ssh-keys.destroy');
+
+        Route::get('/invoices', [Client\InvoiceController::class, 'index'])->name('invoices');
+        Route::post('/invoices/pay-all', [Client\InvoiceController::class, 'payAll'])->middleware('throttle:10,1,dashboard.invoices.pay-all')->name('invoices.pay-all');
+        Route::get('/invoices/{invoice}', [Client\InvoiceController::class, 'show'])->name('invoices.show');
+        Route::get('/invoices/{invoice}/pdf', [Client\InvoiceController::class, 'pdf'])->name('invoices.pdf');
+        Route::get('/invoices/{invoice}/credit-notes/{creditNote}/pdf', [Client\InvoiceController::class, 'creditNotePdf'])->name('invoices.credit-note.pdf');
+
+        Route::get('/quotes', [Client\QuoteController::class, 'index'])->name('quotes');
+        Route::get('/quotes/{quote}', [Client\QuoteController::class, 'show'])->name('quotes.show');
+        Route::post('/quotes/{quote}/accept', [Client\QuoteController::class, 'accept'])->name('quotes.accept');
+        Route::post('/quotes/{quote}/decline', [Client\QuoteController::class, 'decline'])->name('quotes.decline');
+
+        Route::get('/tickets', [Client\TicketController::class, 'index'])->name('tickets');
+        Route::get('/tickets/new', [Client\TicketController::class, 'create'])->name('tickets.create');
+        Route::post('/tickets', [Client\TicketController::class, 'store'])->middleware('throttle:10,1,tickets.store')->name('tickets.store');
+        Route::get('/tickets/{ticket}', [Client\TicketController::class, 'show'])->name('tickets.show');
+        Route::post('/tickets/{ticket}/reply', [Client\TicketController::class, 'reply'])->middleware('throttle:20,1,tickets.reply')->name('tickets.reply');
+        Route::post('/tickets/{ticket}/close', [Client\TicketController::class, 'close'])->name('tickets.close');
+        Route::get('/tickets/{ticket}/attachments/{attachment}', [Client\TicketController::class, 'attachment'])->name('tickets.attachment');
+
+        Route::get('/account', [Client\AccountController::class, 'edit'])->name('account');
+        Route::put('/account', [Client\AccountController::class, 'update'])->name('account.update');
+        Route::put('/account/password', [Client\AccountController::class, 'password'])->name('account.password');
+        Route::post('/account/support-pin', [Client\AccountController::class, 'regeneratePin'])->middleware('throttle:3,10,dashboard.account.pin')->name('account.pin');
+
+        Route::get('/security', [Client\SecurityController::class, 'show'])->name('security');
+        Route::post('/security/two-factor', [Client\SecurityController::class, 'start'])->name('security.start');
+        Route::post('/security/two-factor/confirm', [Client\SecurityController::class, 'confirm'])->middleware('throttle:10,1,security.confirm')->name('security.confirm');
+        Route::post('/security/two-factor/recovery-codes', [Client\SecurityController::class, 'recovery'])->middleware('throttle:5,1,security.recovery')->name('security.recovery');
+        Route::delete('/security/two-factor', [Client\SecurityController::class, 'disable'])->middleware('throttle:5,1,security.disable')->name('security.disable');
+    });
+    Route::get('/dashboard', Client\DashboardController::class)->name('dashboard');
+
+    // Paying an invoice (gateway start + return URLs)
+    Route::post('/dashboard/invoices/{invoice}/pay', [Client\InvoiceController::class, 'pay'])->middleware('throttle:10,1,invoices.pay')->name('invoices.pay');
+    Route::post('/dashboard/invoices/{invoice}/razorpay', [Client\InvoiceController::class, 'razorpayCallback'])->name('invoices.razorpay.callback');
+    Route::get('/dashboard/invoices/{invoice}/stripe', [Client\InvoiceController::class, 'stripeReturn'])->name('invoices.stripe.return');
+    Route::get('/dashboard/invoices/{invoice}/dodo', [Client\InvoiceController::class, 'dodoReturn'])->name('invoices.dodo.return');
+    Route::post('/dashboard/invoices/{invoice}/test-payment', [Client\InvoiceController::class, 'testComplete'])->name('invoices.test.complete');
+});
+
+// Admin control center: staff roles only (EnsureStaff: clients get 404, staff need two-factor sign-in).
+// Staff sign-in, on the admin path (changeable at /{path}/settings; config admin.path, saved in site_settings).
+Route::prefix(config('admin.path'))->name('admin.')->group(function () {
+    Route::get('/login', [LoginController::class, 'adminShow'])->name('login');
+    Route::post('/login', [LoginController::class, 'adminStore'])->middleware('throttle:8,1,admin.login.store')->name('login.store');
+});
+
+Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.')->group(function () {
+    Route::get('/', Admin\DashboardController::class)->name('dashboard');
+    // Living style guide of the UI kit (resources/views/components/ui, docs/UI-KIT.md): any staff member.
+    Route::view('/ui', 'admin.ui')->name('ui');
+    // Plan-wise sales + status report and its CSV (config/permissions.php: reports.view).
+    Route::get('/reports/sales', [Admin\ReportController::class, 'sales'])->name('reports.sales');
+    Route::get('/reports/sales.csv', [Admin\ReportController::class, 'export'])->middleware('throttle:20,1,admin.reports.sales.export')->name('reports.sales.export');
+
+    Route::middleware('staff:support,billing')->group(function () {
+        Route::get('/clients', [Admin\ClientController::class, 'index'])->name('clients');
+        Route::get('/clients/export', [Admin\ClientController::class, 'export'])->name('clients.export');
+        Route::get('/clients/{user}', [Admin\ClientController::class, 'show'])->whereNumber('user')->name('clients.show');
+        Route::post('/clients/{user}/emails/{emailLog}/resend', [Admin\ClientController::class, 'resendEmail'])->whereNumber(['user', 'emailLog'])->middleware('throttle:20,1,admin.clients.emails.resend')->name('clients.emails.resend');
+        Route::post('/clients/verify-pin', [Admin\ClientController::class, 'pin'])->middleware('throttle:20,1,admin.clients.pin')->name('clients.pin');
+    });
+    Route::post('/clients/bulk', [Admin\ClientController::class, 'bulk'])->middleware(['staff:admin', 'throttle:30,1,admin.clients.bulk'])->name('clients.bulk');
+    Route::put('/clients/{user}', [Admin\ClientController::class, 'update'])->middleware('staff:admin')->whereNumber('user')->name('clients.update');
+
+    Route::middleware('staff:billing')->group(function () {
+        Route::get('/services', [Admin\ServiceController::class, 'index'])->name('services');
+        Route::get('/services/export', [Admin\ServiceController::class, 'export'])->name('services.export');
+        Route::post('/services/bulk', [Admin\ServiceController::class, 'bulk'])->middleware('throttle:30,1,admin.services.bulk')->name('services.bulk');
+        Route::post('/services/{service}/action', [Admin\ServiceController::class, 'action'])->name('services.action');
+        Route::get('/domains', [Admin\DomainController::class, 'index'])->name('domains');
+        Route::get('/domains/export', [Admin\DomainController::class, 'export'])->name('domains.export');
+        Route::post('/domains/bulk', [Admin\DomainController::class, 'bulk'])->middleware('throttle:30,1,admin.domains.bulk')->name('domains.bulk');
+        Route::get('/domains/{domain}', [Admin\DomainController::class, 'show'])->whereNumber('domain')->name('domains.show');
+        Route::put('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('domains.update');
+        Route::post('/domains/{domain}/action', [Admin\DomainController::class, 'action'])->name('domains.action');
+        Route::post('/domains/{domain}/epp', [Admin\DomainController::class, 'epp'])->middleware('throttle:20,1,admin.domains.epp')->name('domains.epp');
+        Route::get('/invoices', [Admin\InvoiceController::class, 'index'])->name('invoices');
+        Route::get('/invoices/export', [Admin\InvoiceController::class, 'export'])->name('invoices.export');
+        Route::post('/invoices/bulk', [Admin\InvoiceController::class, 'bulk'])->middleware('throttle:30,1,admin.invoices.bulk')->name('invoices.bulk');
+        Route::get('/invoices/{invoice}', [Admin\InvoiceController::class, 'show'])->whereNumber('invoice')->name('invoices.show');
+        Route::get('/invoices/{invoice}/pdf', [Admin\InvoiceController::class, 'pdf'])->whereNumber('invoice')->name('invoices.pdf');
+        Route::get('/invoices/{invoice}/credit-notes/{creditNote}/pdf', [Admin\InvoiceController::class, 'creditNotePdf'])->whereNumber(['invoice', 'creditNote'])->name('invoices.credit-note.pdf');
+        Route::post('/invoices/{invoice}/paid', [Admin\InvoiceController::class, 'markPaid'])->name('invoices.paid');
+        Route::post('/invoices/{invoice}/refund', [Admin\InvoiceController::class, 'refund'])->middleware('throttle:20,1,admin.invoices.refund')->name('invoices.refund');
+        Route::post('/invoices/{invoice}/cancel', [Admin\InvoiceController::class, 'cancel'])->name('invoices.cancel');
+
+        Route::prefix('quotes')->name('quotes')->group(function () {
+            Route::get('/', [Admin\QuoteController::class, 'index'])->name('');
+            Route::get('/new', [Admin\QuoteController::class, 'create'])->name('.create');
+            Route::post('/', [Admin\QuoteController::class, 'store'])->middleware('throttle:30,1,admin.quotes.store')->name('.store');
+            Route::get('/{quote}', [Admin\QuoteController::class, 'show'])->whereNumber('quote')->name('.show');
+            Route::post('/{quote}/send', [Admin\QuoteController::class, 'send'])->whereNumber('quote')->name('.send');
+            Route::post('/{quote}/convert', [Admin\QuoteController::class, 'convert'])->whereNumber('quote')->name('.convert');
+            Route::post('/{quote}/decline', [Admin\QuoteController::class, 'decline'])->whereNumber('quote')->name('.decline');
+        });
+
+        Route::get('/wallet', [Admin\WalletController::class, 'index'])->name('wallet');
+        Route::get('/wallet/export', [Admin\WalletController::class, 'export'])->name('wallet.export');
+        Route::post('/clients/{user}/wallet', [Admin\WalletController::class, 'store'])->middleware('throttle:30,1,admin.clients.wallet')->name('clients.wallet');
+
+        Route::get('/coupons', [Admin\CouponController::class, 'index'])->name('coupons');
+        Route::get('/coupons/new', [Admin\CouponController::class, 'create'])->name('coupons.create');
+        Route::post('/coupons', [Admin\CouponController::class, 'store'])->name('coupons.store');
+        Route::get('/coupons/{coupon}/edit', [Admin\CouponController::class, 'edit'])->name('coupons.edit');
+        Route::put('/coupons/{coupon}', [Admin\CouponController::class, 'update'])->name('coupons.update');
+        Route::delete('/coupons/{coupon}', [Admin\CouponController::class, 'destroy'])->name('coupons.destroy');
+    });
+
+    // Orders (WHMCS-style): list, detail, accept / cancel / fraud / pending, delete, and "Add new order" for a client.
+    // Guarded by config/permissions.php: admin.orders + admin.orders.show = orders.view, the rest orders.manage.
+    Route::prefix('orders')->name('orders')->group(function () {
+        Route::get('/', [Admin\OrderController::class, 'index'])->name('');
+        Route::get('/export', [Admin\OrderController::class, 'export'])->name('.export');
+        Route::post('/bulk', [Admin\OrderController::class, 'bulk'])->middleware('throttle:30,1,admin.orders.bulk')->name('.bulk');
+        Route::get('/new', [Admin\OrderController::class, 'create'])->name('.create');
+        Route::post('/', [Admin\OrderController::class, 'store'])->middleware('throttle:30,1,admin.orders.store')->name('.store');
+        Route::get('/{order}', [Admin\OrderController::class, 'show'])->whereNumber('order')->name('.show');
+        Route::post('/{order}/status', [Admin\OrderController::class, 'status'])->whereNumber('order')->middleware('throttle:30,1,admin.orders.status')->name('.status');
+        Route::delete('/{order}', [Admin\OrderController::class, 'destroy'])->whereNumber('order')->name('.destroy');
+    });
+    // WHMCS-style billing edit of a service: first payment, recurring amount, cycle, next due date (services.manage).
+    Route::put('/services/{service}/billing', [Admin\ServiceBillingController::class, 'update'])->whereNumber('service')->name('services.billing');
+
+    // One service: details, lifecycle and the live VPS control panel (VpsManager audits every action). Support and
+    // billing open it and run power / password / console; OS reinstall needs billing (lifecycle: services.action).
+    Route::middleware('staff:support,billing')->prefix('services/{service}')->whereNumber('service')->name('services.')->group(function () {
+        Route::get('/', [Admin\ServiceController::class, 'show'])->name('show');
+        Route::get('/vps/status', [Admin\VpsController::class, 'status'])->middleware('throttle:60,1,admin.services.vps.status')->name('vps.status');
+        Route::post('/vps/power', [Admin\VpsController::class, 'power'])->middleware('throttle:20,1,admin.services.vps.power')->name('vps.power');
+        Route::post('/vps/password', [Admin\VpsController::class, 'password'])->middleware('throttle:5,10,admin.services.vps.password')->name('vps.password');
+        Route::post('/vps/console', [Admin\VpsController::class, 'console'])->middleware('throttle:10,1,admin.services.vps.console')->name('vps.console');
+        Route::post('/vps/reinstall', [Admin\VpsController::class, 'reinstall'])->middleware(['staff:billing', 'throttle:5,10,admin.services.vps.reinstall'])->name('vps.reinstall');
+    });
+
+    // DNS manager: zones and the zone editor (support + billing), providers and default nameservers (admin).
+    Route::middleware('staff:support,billing')->prefix('dns')->name('dns')->group(function () {
+        Route::get('/', [Admin\DnsController::class, 'index'])->name('');
+        Route::get('/zones/{domain}', [Admin\DnsController::class, 'show'])->name('.show');
+        Route::post('/zones/{domain}/records', [Admin\DnsController::class, 'store'])->middleware('throttle:60,1,admin.dns.records.store')->name('.records.store');
+        Route::put('/zones/{domain}/records/{record}', [Admin\DnsController::class, 'update'])->middleware('throttle:60,1,admin.dns.records.update')->name('.records.update');
+        Route::delete('/zones/{domain}/records/{record}', [Admin\DnsController::class, 'destroy'])->middleware('throttle:60,1,admin.dns.records.destroy')->name('.records.destroy');
+        Route::post('/zones/{domain}/enable', [Admin\DnsController::class, 'enable'])->middleware('throttle:10,1,admin.dns.enable')->name('.enable');
+        Route::post('/zones/{domain}/disable', [Admin\DnsController::class, 'disable'])->middleware('throttle:10,1,admin.dns.disable')->name('.disable');
+        Route::post('/zones/{domain}/sync', [Admin\DnsController::class, 'sync'])->middleware('throttle:20,1,admin.dns.sync')->name('.sync');
+        Route::post('/zones/{domain}/import', [Admin\DnsController::class, 'import'])->middleware('throttle:10,1,admin.dns.import')->name('.import');
+        Route::post('/zones/{domain}/reset', [Admin\DnsController::class, 'reset'])->middleware('throttle:10,1,admin.dns.reset')->name('.reset');
+        Route::post('/zones/{domain}/point', [Admin\DnsController::class, 'point'])->middleware('throttle:10,1,admin.dns.point')->name('.point');
+        Route::get('/zones/{domain}/export', [Admin\DnsController::class, 'export'])->name('.export');
+    });
+    Route::middleware('staff:admin')->prefix('dns/providers')->name('dns.providers')->group(function () {
+        Route::get('/', [Admin\DnsProviderController::class, 'index'])->name('');
+        Route::get('/new', [Admin\DnsProviderController::class, 'create'])->name('.create');
+        Route::post('/', [Admin\DnsProviderController::class, 'store'])->name('.store');
+        Route::get('/{provider}/edit', [Admin\DnsProviderController::class, 'edit'])->name('.edit');
+        Route::put('/{provider}', [Admin\DnsProviderController::class, 'update'])->whereNumber('provider')->name('.update');
+        Route::delete('/{provider}', [Admin\DnsProviderController::class, 'destroy'])->name('.destroy');
+        Route::post('/{provider}/test', [Admin\DnsProviderController::class, 'test'])->middleware('throttle:10,1,admin.dns.providers.test')->name('.test');
+        Route::put('/nameserver-policy', [Admin\DnsProviderController::class, 'policy'])->name('.policy');
+        Route::put('/nameservers', [Admin\DnsProviderController::class, 'nameservers'])->name('.nameservers');
+    });
+
+    Route::middleware('staff:support')->group(function () {
+        Route::get('/tickets', [Admin\TicketController::class, 'index'])->name('tickets');
+        Route::get('/tickets/{ticket}', [Admin\TicketController::class, 'show'])->name('tickets.show');
+        Route::post('/tickets/{ticket}/reply', [Admin\TicketController::class, 'reply'])->name('tickets.reply');
+        Route::put('/tickets/{ticket}', [Admin\TicketController::class, 'update'])->name('tickets.update');
+        Route::get('/tickets/{ticket}/attachments/{attachment}', [Admin\TicketController::class, 'attachment'])->name('tickets.attachment');
+    });
+
+    Route::middleware('staff:admin')->group(function () {
+        Route::get('/pricing', [Admin\PricingController::class, 'index'])->name('pricing');
+        Route::post('/pricing/plans/{group}', [Admin\PricingController::class, 'plans'])->name('pricing.plans');
+        Route::post('/pricing/tlds', [Admin\PricingController::class, 'tlds'])->name('pricing.tlds');
+        Route::post('/pricing/tlds/add', [Admin\PricingController::class, 'addTld'])->name('pricing.tlds.add');
+        Route::post('/pricing/currencies', [Admin\PricingController::class, 'currencies'])->name('pricing.currencies');
+
+        Route::get('/themes', [Admin\ThemeController::class, 'index'])->name('themes');
+        Route::get('/themes/starter-kit', [Admin\ThemeController::class, 'starterKit'])->name('themes.starter-kit');
+        Route::post('/themes', [Admin\ThemeController::class, 'store'])->middleware('throttle:10,1,admin.themes.store')->name('themes.store');
+        Route::get('/themes/{slug}/screenshot', [Admin\ThemeController::class, 'screenshot'])->name('themes.screenshot');
+        Route::post('/themes/{slug}/activate', [Admin\ThemeController::class, 'activate'])->name('themes.activate');
+        Route::delete('/themes/{slug}', [Admin\ThemeController::class, 'destroy'])->name('themes.destroy');
+
+        Route::get('/gateways', [Admin\GatewayController::class, 'index'])->name('gateways');
+        Route::put('/gateways/{gateway}', [Admin\GatewayController::class, 'update'])->whereIn('gateway', ['razorpay', 'stripe', 'dodo', 'offline'])->name('gateways.update');
+        Route::post('/gateways/{gateway}/test', [Admin\GatewayController::class, 'test'])->whereIn('gateway', ['razorpay', 'stripe', 'dodo'])->middleware('throttle:10,1,admin.gateways.test')->name('gateways.test');
+
+        Route::get('/email-templates', [Admin\EmailTemplateController::class, 'index'])->name('email-templates');
+        Route::get('/email-templates/{slug}', [Admin\EmailTemplateController::class, 'edit'])->name('email-templates.edit');
+        Route::put('/email-templates/{slug}', [Admin\EmailTemplateController::class, 'update'])->name('email-templates.update');
+        Route::post('/email-templates/{slug}/reset', [Admin\EmailTemplateController::class, 'reset'])->name('email-templates.reset');
+        Route::post('/email-templates/{slug}/test', [Admin\EmailTemplateController::class, 'test'])->middleware('throttle:10,1,admin.email-templates.test')->name('email-templates.test');
+
+        Route::get('/mass-mail', [Admin\MassMailController::class, 'index'])->name('mass-mail');
+        Route::post('/mass-mail', [Admin\MassMailController::class, 'send'])->middleware('throttle:5,1,admin.mass-mail.send')->name('mass-mail.send');
+
+        Route::get('/settings', [Admin\SettingsController::class, 'edit'])->name('settings');
+        Route::put('/settings', [Admin\SettingsController::class, 'update'])->name('settings.update');
+        Route::put('/settings/admin-path', [Admin\SettingsController::class, 'updateAdminPath'])->middleware('throttle:10,1,admin.settings.admin-path')->name('settings.admin-path');
+        Route::put('/settings/order-alerts', [Admin\NotificationSettingsController::class, 'update'])->name('settings.alerts');
+        Route::post('/settings/order-alerts/test', [Admin\NotificationSettingsController::class, 'test'])->middleware('throttle:5,1,admin.settings.alerts.test')->name('settings.alerts.test');
+        Route::post('/settings/order-alerts/test-mail', [Admin\NotificationSettingsController::class, 'testMail'])->middleware('throttle:5,1,admin.settings.alerts.test-mail')->name('settings.alerts.test-mail');
+
+        Route::get('/servers', [Admin\ServerController::class, 'index'])->name('servers');
+        Route::get('/servers/new', [Admin\ServerController::class, 'create'])->name('servers.create');
+        Route::post('/servers', [Admin\ServerController::class, 'store'])->name('servers.store');
+        Route::get('/servers/{server}/edit', [Admin\ServerController::class, 'edit'])->name('servers.edit');
+        Route::put('/servers/{server}', [Admin\ServerController::class, 'update'])->name('servers.update');
+        Route::delete('/servers/{server}', [Admin\ServerController::class, 'destroy'])->name('servers.destroy');
+        Route::post('/servers/{server}/test', [Admin\ServerController::class, 'test'])->middleware('throttle:10,1,admin.servers.test')->name('servers.test');
+        Route::post('/servers/{server}/packages', [Admin\ServerController::class, 'packages'])->middleware('throttle:10,1,admin.servers.packages')->name('servers.packages');
+
+        Route::get('/registrars', [Admin\RegistrarController::class, 'index'])->name('registrars');
+        Route::put('/registrars/{module}', [Admin\RegistrarController::class, 'update'])->name('registrars.update');
+        Route::post('/registrars/{module}/test', [Admin\RegistrarController::class, 'test'])->middleware('throttle:10,1,admin.registrars.test')->name('registrars.test');
+
+        Route::get('/vps-nodes', [Admin\VpsNodeController::class, 'index'])->name('vps-nodes');
+        Route::get('/vps-nodes/new', [Admin\VpsNodeController::class, 'create'])->name('vps-nodes.create');
+        Route::post('/vps-nodes', [Admin\VpsNodeController::class, 'store'])->name('vps-nodes.store');
+        Route::get('/vps-nodes/{node}/edit', [Admin\VpsNodeController::class, 'edit'])->name('vps-nodes.edit');
+        Route::put('/vps-nodes/{node}', [Admin\VpsNodeController::class, 'update'])->name('vps-nodes.update');
+        Route::delete('/vps-nodes/{node}', [Admin\VpsNodeController::class, 'destroy'])->name('vps-nodes.destroy');
+        Route::post('/vps-nodes/{node}/test', [Admin\VpsNodeController::class, 'test'])->middleware('throttle:10,1,admin.vps-nodes.test')->name('vps-nodes.test');
+        Route::put('/vps-nodes/services/{service}', [Admin\VpsNodeController::class, 'link'])->name('vps-nodes.link');
+
+        Route::get('/audit', Admin\AuditController::class)->name('audit');
+
+        // Team: staff members and WHMCS-style roles (permission checklists, config/permissions.php: staff.manage).
+        Route::prefix('staff')->name('staff')->group(function () {
+            Route::get('/', [Admin\StaffController::class, 'index'])->name('');
+            Route::post('/', [Admin\StaffController::class, 'store'])->middleware('throttle:20,1,admin.staff.store')->name('.store');
+            Route::put('/{user}', [Admin\StaffController::class, 'update'])->whereNumber('user')->name('.update');
+            Route::post('/{user}/toggle', [Admin\StaffController::class, 'toggle'])->whereNumber('user')->name('.toggle');
+            Route::delete('/{user}', [Admin\StaffController::class, 'destroy'])->whereNumber('user')->name('.destroy');
+            Route::get('/roles', [Admin\StaffRoleController::class, 'index'])->name('.roles');
+            Route::get('/roles/new', [Admin\StaffRoleController::class, 'create'])->name('.roles.create');
+            Route::post('/roles', [Admin\StaffRoleController::class, 'store'])->name('.roles.store');
+            Route::get('/roles/{role}/edit', [Admin\StaffRoleController::class, 'edit'])->whereNumber('role')->name('.roles.edit');
+            Route::put('/roles/{role}', [Admin\StaffRoleController::class, 'update'])->whereNumber('role')->name('.roles.update');
+            Route::delete('/roles/{role}', [Admin\StaffRoleController::class, 'destroy'])->whereNumber('role')->name('.roles.destroy');
+        });
+
+    });
+});
+
+// Gateway webhooks: CSRF-exempt (bootstrap/app.php), verified by signature.
+Route::post('/webhooks/razorpay', [WebhookController::class, 'razorpay'])->name('webhooks.razorpay');
+Route::post('/webhooks/stripe', [WebhookController::class, 'stripe'])->name('webhooks.stripe');
+Route::post('/webhooks/dodo', [WebhookController::class, 'dodo'])->name('webhooks.dodo');

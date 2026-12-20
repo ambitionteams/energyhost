@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\CronRun;
+use App\Models\Domain;
+use App\Models\Invoice;
+use App\Models\Service;
+use App\Models\Ticket;
+use App\Models\User;
+use App\Services\Reports\SalesReport;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/** Revenue per currency (never summed across currencies), workload and automation health. */
+class DashboardController extends Controller
+{
+    public function __invoke(Request $request): View
+    {
+        $currencies = array_keys(app(\App\Services\Pricing\PricingService::class)->currencies());
+        $paid = fn ($from, $to = null) => Invoice::billable()->where('status', 'paid')->where('paid_at', '>=', $from)
+            ->when($to, fn ($q) => $q->where('paid_at', '<', $to))
+            ->selectRaw('currency, sum(total) as total, sum(subtotal) as net, count(*) as invoices')
+            ->groupBy('currency')->get()->keyBy('currency');
+
+        $stale = now()->subHours((int) config('admin.cron_stale_hours'));
+        $cron = collect(config('admin.monitored_commands'))->mapWithKeys(function (string $command) use ($stale) {
+            $last = CronRun::where('command', $command)->latest('started_at')->first();
+            $lastOk = CronRun::where('command', $command)->where('status', 'ok')->latest('started_at')->first();
+
+            return [$command => [
+                'last' => $last,
+                'healthy' => $lastOk && $lastOk->started_at->greaterThan($stale) && $last?->status !== 'failed',
+            ]];
+        });
+
+        // Paid revenue per currency for the last six months (one query per month keeps it portable across SQLite and MySQL).
+        $series = [];
+        foreach (range(5, 0) as $back) {
+            $start = now()->subMonthsNoOverflow($back)->startOfMonth();
+            $month = $paid($start, $start->copy()->addMonthNoOverflow());
+            foreach ($currencies as $code) {
+                $series[$code][] = ['label' => $start->format('M'), 'month' => $start->format('F Y'), 'total' => (float) ($month[$code]->total ?? 0), 'invoices' => (int) ($month[$code]->invoices ?? 0)];
+            }
+        }
+
+        // Plan-wise sales + status report (blueprint §6), only for roles that see sales figures.
+        $period = SalesReport::period($request->query('period'));
+        $report = $request->user()->hasPermission('reports.view') ? app(SalesReport::class) : null;
+
+        return view('admin.dashboard', [
+            'period' => $period,
+            'sales' => $report?->sales($period) ?? [],
+            'salesStatus' => $report?->status() ?? [],
+            'series' => $series,
+            'newClients' => User::where('role', 'client')->where('created_at', '>=', now()->startOfMonth())->count(),
+            'thisMonth' => $paid(now()->startOfMonth()),
+            'lastMonth' => $paid(now()->subMonthNoOverflow()->startOfMonth(), now()->startOfMonth()),
+            'unpaid' => Invoice::billable()->where('status', 'unpaid')->selectRaw('currency, sum(total) as total, count(*) as invoices')->groupBy('currency')->get()->keyBy('currency'),
+            'overdue' => Invoice::billable()->where('status', 'unpaid')->whereDate('due_at', '<', today())->count(),
+            'counts' => [
+                'clients' => User::where('role', 'client')->where('status', 'active')->count(),
+                'services' => Service::where('status', 'active')->count(),
+                'suspended' => Service::where('status', 'suspended')->count(),
+                'domains' => Domain::where('status', 'active')->count(),
+                'tickets' => Ticket::whereIn('status', ['open', 'customer_reply'])->count(),
+            ],
+            'provisioningErrors' => Service::whereNotNull('provisioning_error')->count(),
+            'domainErrors' => Domain::whereNotNull('sync_error')->count(),
+            'cron' => $cron,
+            'currencies' => $currencies,
+            'recent' => AuditLog::with('user')->latest('id')->limit(8)->get(),
+            'waitingTickets' => Ticket::with('user')->whereIn('status', ['open', 'customer_reply'])->orderBy('last_reply_at')->limit(6)->get(),
+            'awaiting' => app(\App\Services\Notify\OrderAlerts::class)->awaiting(6), // paid orders not active yet
+        ]);
+    }
+}

@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Http\Controllers\Client;
+
+use App\Http\Controllers\Controller;
+use App\Models\DnsRecord;
+use App\Models\Domain;
+use App\Models\DnsProvider;
+use App\Services\Billing\BillingService;
+use App\Services\Dns\DnsManager;
+use App\Services\Dns\RecordRules;
+use App\Services\Registrars\DomainOperations;
+use App\Services\Registrars\EppRequests;
+use App\Support\Audit;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\View\View;
+
+/**
+ * My domains: nameservers, registrar lock, DNS records, EPP (transfer-out) code request, auto-renew and renewal.
+ * Changes go to the registrar through DomainOperations. With no registrar connected they are saved here and
+ * applied by our team, which the page says plainly.
+ * Owner rules: the EPP code is never shown from the API; after the 60-day lock the client asks and the domain team
+ * emails it (EppRequests). Nameservers stay on ours unless an admin allows changes (clientsCanChangeNameservers()).
+ */
+class DomainController extends Controller
+{
+    use Concerns;
+
+    public function __construct(private readonly BillingService $billing, private readonly DomainOperations $ops, private readonly DnsManager $dns) {}
+
+    public function index(Request $request): View
+    {
+        return view('dashboard.domains.index', [
+            'domains' => $request->user()->domains()->orderByRaw("case when status in ('active','pending_transfer') then 0 else 1 end")->orderBy('expires_at')->get(),
+        ]);
+    }
+
+    public function show(Domain $domain): View
+    {
+        $this->own($domain);
+        $domain->loadMissing('dnsProvider');
+
+        return view('dashboard.domains.show', [
+            'domain' => $domain,
+            'canChangeNameservers' => DomainOperations::clientsCanChangeNameservers(),
+            'openInvoice' => $domain->openInvoice(),
+            'defaultNameservers' => $domain->expectedNameservers(),
+            'records' => $domain->dnsRecords()->get(),
+            'connected' => $this->ops->hasApi($domain),
+            'nsStatus' => $this->dns->nameserverStatus($domain, request()->boolean('check')),
+            'dnsAvailable' => ! $domain->hasDnsZone() && DnsProvider::default() !== null,
+        ]);
+    }
+
+    public function nameservers(Request $request, Domain $domain): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless($domain->status === 'active', 404);
+        if (! DomainOperations::clientsCanChangeNameservers()) {
+            Audit::log('domain.nameservers_refused', $domain);
+
+            return redirect()->to(route('dashboard.domains.show', $domain).'#h-ns')->with('error',
+                'Your domain stays on our nameservers. Manage your DNS records in the zone editor below, or open a ticket if you need other nameservers.');
+        }
+
+        $data = $request->validate([
+            'ns' => ['required', 'array', 'min:2', 'max:4'],
+            'ns.*' => ['nullable', 'string', 'max:253', 'regex:/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i'],
+        ], ['ns.*.regex' => 'Enter a hostname like ns1.example.com.']);
+
+        $ns = array_values(array_unique(array_map('strtolower', array_filter($data['ns']))));
+        if (count($ns) < 2) {
+            return back()->withErrors(['ns' => 'Enter at least two different nameservers.'])->withInput();
+        }
+
+        [$ok, $message] = $this->ops->setNameservers($domain, $ns);
+        if (! $ok) {
+            return back()->withInput()->with('error', $message);
+        }
+        $domain->update(['nameservers' => $ns]);
+
+        return back()->with('status', $this->ops->hasApi($domain)
+            ? 'Nameservers updated at the registry. DNS can take up to 24 hours to update worldwide.'
+            : 'Nameservers saved. They reach the registry within a few hours; DNS can take up to 24 hours to update worldwide.');
+    }
+
+    public function lock(Request $request, Domain $domain): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless($domain->status === 'active', 404);
+        $locked = $request->boolean('registrar_lock');
+
+        [$ok, $message] = $this->ops->setLock($domain, $locked);
+        if (! $ok) {
+            return back()->with('error', $message);
+        }
+        $domain->update(['registrar_lock' => $locked]);
+
+        return back()->with('status', $locked
+            ? 'Registrar lock is on. Nobody can transfer this domain away.'
+            : 'Registrar lock is off. Turn it back on once your transfer is done.');
+    }
+
+    public function autoRenew(Request $request, Domain $domain): RedirectResponse
+    {
+        $this->own($domain);
+        $domain->update(['auto_renew' => $request->boolean('auto_renew')]);
+
+        return back()->with('status', $domain->auto_renew
+            ? 'Auto-renew is on. We raise a renewal invoice '.config('billing.renewal_invoice_days').' days before expiry.'
+            : 'Auto-renew is off. Renew before the expiry date to keep this domain.');
+    }
+
+    /**
+     * Owner rule 2: never calls the registrar and never shows a code. Refused before the EPP lock ends; after that it
+     * records one open request with one support ticket, alerts the domain team, and sends the client to that ticket,
+     * where the team replies with the code. A second click goes to the same ticket.
+     */
+    public function epp(Domain $domain, EppRequests $requests): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless($domain->status === 'active', 404);
+
+        [$outcome, $message, $ticket] = $requests->request($domain);
+        if ($ticket) {
+            return redirect()->route('dashboard.tickets.show', $ticket)->with('status', $message);
+        }
+
+        return redirect()->to(route('dashboard.domains.show', $domain).'#h-epp')
+            ->with($outcome === 'locked' ? 'error' : 'status', $message);
+    }
+
+    public function storeDns(Request $request, Domain $domain): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless($domain->status === 'active', 404);
+        abort_if($domain->dnsRecords()->count() >= config('dns.max_records'), 422, 'Too many records.');
+
+        $record = $domain->dnsRecords()->create(RecordRules::validate($request, $domain));
+        Audit::log('dns.record_added', $domain, $record->only(['type', 'name', 'content']));
+
+        return $this->afterDnsChange($domain, 'Record added.');
+    }
+
+    public function updateDns(Request $request, Domain $domain, DnsRecord $record): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless($domain->status === 'active' && $record->domain_id === $domain->id, 404);
+
+        $before = $record->only(['type', 'name', 'content']);
+        $record->update(RecordRules::validate($request, $domain, ignore: $record));
+        Audit::log('dns.record_updated', $domain, ['before' => $before, 'after' => $record->only(['type', 'name', 'content'])]);
+
+        return $this->afterDnsChange($domain, 'Record saved.');
+    }
+
+    public function exportDns(Domain $domain): Response
+    {
+        $this->own($domain);
+
+        return response($this->dns->zoneFile($domain), 200, [
+            'Content-Type' => 'text/plain; charset=utf-8',
+            'X-Robots-Tag' => 'noindex',
+            'Content-Disposition' => 'attachment; filename="'.$domain->name.'.zone"',
+        ]);
+    }
+
+    /** "Use our DNS": creates the zone at the default provider and points the nameservers at it. */
+    public function enableDns(Domain $domain): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless($domain->status === 'active' && ! $domain->hasDnsZone(), 404);
+
+        [$ok, $message] = $this->dns->enable($domain);
+
+        return redirect()->to(route('dashboard.domains.show', $domain).'#h-dns')
+            ->with($ok ? 'status' : 'error', $ok ? $message : 'We could not turn on DNS hosting right now. Our team has been alerted.');
+    }
+    public function destroyDns(Domain $domain, DnsRecord $record): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless($record->domain_id === $domain->id, 404);
+        $record->delete();
+        Audit::log('dns.record_deleted', $domain, $record->only(['type', 'name', 'content']));
+
+        return $this->afterDnsChange($domain, 'Record deleted.');
+    }
+
+    public function renew(Request $request, Domain $domain): RedirectResponse
+    {
+        $this->own($domain);
+        abort_unless(in_array($domain->status, ['active', 'expired'], true), 404);
+        $years = (int) $request->validate(['years' => ['required', 'integer', 'min:1', 'max:10']])['years'];
+
+        return redirect()->route('dashboard.invoices.show', $this->billing->renewDomain($domain, $years))
+            ->with('status', 'Renewal invoice ready. Pay it to extend '.$domain->name.'.');
+    }
+
+    private function afterDnsChange(Domain $domain, string $done): RedirectResponse
+    {
+        [$ok, $message] = $this->dns->push($domain);
+
+        return redirect()->to(route('dashboard.domains.show', $domain).'#h-dns')
+            ->with($ok ? 'status' : 'error', $ok ? $done.' Changes can take up to an hour to show worldwide.' : $message);
+    }
+}

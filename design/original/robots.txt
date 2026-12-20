@@ -1,0 +1,19 @@
+User-agent: *
+Disallow: /cart.php
+Disallow: /checkout.php
+Disallow: /pay.php
+Disallow: /verify.php
+Disallow: /order-success.php
+Disallow: /account.php
+Disallow: /account-profile.php
+Disallow: /billing-address.php
+Disallow: /verify-email.php
+Disallow: /invoice.php
+Disallow: /admin-gst.php
+Disallow: /admin-order.php
+Disallow: /admin-ticket.php
+Disallow: /payment-issue.php
+Disallow: /api/
+Disallow: /chat-api.php
+
+Sitemap: https://energyhost.in/sitemap.xml

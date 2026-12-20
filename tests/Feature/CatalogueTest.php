@@ -1,0 +1,129 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\Pricing\PricingService;
+use Database\Seeders\PricingSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** The live ambitionhost.in lineup: groups, monthly base rates with 20% / 35% term savings, VPS range, old .php URLs. */
+class CatalogueTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(PricingSeeder::class);
+    }
+
+    /** [slug, monthly, yearly total, yearly renewal total] exactly as https://www.ambitionhost.in lists them (2026-12-06). */
+    public static function livePrices(): array
+    {
+        return [
+            ['unlimited-seed', 29, 348, 348], ['unlimited-apex', 175, 2100, 2100],
+            ['shared-starter', 59, 708, 708], ['shared-plus', 199, 2388, 2388], ['shared-pro', 269, 3228, 3228],
+            ['cloud-power', 249, 2988, 2988], ['cloud-ultra', 375, 4500, 4500],
+            ['vps-dev-usa-spark', 428, 5136, 5136], ['vps-dev-in-spark', 522, 6264, 6264], ['vps-biz-in-edge', 1249, 14988, 14988],
+            ['vps-ca-maple', 599, 7188, 7188], ['vps-eu-std-essential', 841, 10092, 10092], ['vps-eu-pro-infinity', 14139, 169668, 169668],
+            ['managed-basic', 1500, 17988, 17988], ['managed-standard', 2000, 25188, 25188], ['managed-advanced', 3000, 35988, 35988],
+            ['email-starter', 99, 713, 1188], ['email-professional', 199, 1433, 2388], ['email-enterprise', 299, 2153, 3588],
+        ];
+    }
+
+    public function test_plans_carry_the_live_monthly_and_yearly_prices(): void
+    {
+        $pricing = app(PricingService::class);
+        foreach (self::livePrices() as [$slug, $monthly, $yearly, $renewal]) {
+            $this->assertEquals($monthly, $pricing->quote($slug, 'monthly', 'INR')['price'], $slug);
+            $this->assertEquals($yearly, $pricing->quote($slug, 'annually', 'INR')['price'], $slug);
+            $this->assertEquals($renewal, $pricing->quote($slug, 'annually', 'INR')['renewal'], $slug);
+            $this->assertNotContains('triennially', $pricing->cycles($slug), $slug);
+        }
+        $this->assertSame(['annually'], $pricing->cycles('workspace-business'));
+        $this->assertEquals([1500, 2400], [$pricing->quote('workspace-business', 'annually', 'INR')['price'], $pricing->quote('workspace-business', 'annually', 'INR')['renewal']]);
+    }
+
+    public function test_the_live_lineup_has_every_plan(): void
+    {
+        $pricing = app(PricingService::class);
+        $counts = ['unlimited' => 4, 'shared' => 4, 'cloud' => 3, 'vps' => 39, 'vps-managed' => 3, 'email' => 3, 'workspace' => 1];
+        foreach ($counts as $group => $n) {
+            $this->assertCount($n, $pricing->plans($group), $group);
+        }
+        $names = collect($pricing->plans('vps'))->pluck('name');
+        foreach (['Spark (USA)', 'Scale (India)', 'Titan (USA)', 'Maple', 'Summit', 'Zenith', 'Infinity'] as $name) {
+            $this->assertContains($name, $names);
+        }
+    }
+
+    public function test_vps_page_shows_four_series_with_location_toggles_and_the_panel_add_on(): void
+    {
+        $res = $this->get(route('hosting.vps'))->assertOk()
+            ->assertSee('Developer Cloud VPS')->assertSee('Canada Cloud VPS')->assertSee('Europe Cloud VPS')->assertSee('Business NVMe VPS')
+            ->assertSee('data-vps-option="vps-dev-in-"', false)->assertSee('data-vps-option="vps-eu-pro-"', false)
+            ->assertSeeInOrder(['data-vps-track="vps-biz-in-"', 'hidden'], false)
+            ->assertSee('Want cPanel &amp; WHM on your VPS?', false)->assertSee('Standard Managed');
+        $this->assertSame(39, substr_count($res->getContent(), '<article data-vps-card '));
+        $this->assertNull(app(PricingService::class)->group('reseller'));
+    }
+
+    public function test_hosting_menu_lists_cloud_and_agency_but_no_reseller(): void
+    {
+        $this->get('/')->assertOk()->assertSee(route('hosting.cloud'), false)->assertSee(route('hosting.agency'), false)
+            ->assertDontSee('WHM Reseller')->assertDontSee('Optimised VPS')->assertDontSee('SSL Certificates');
+        $this->get('/hosting/reseller')->assertStatus(301)->assertRedirect(route('hosting.cloud'));
+        $this->get('/agency.php')->assertStatus(301)->assertRedirect(route('hosting.agency'));
+        $this->get('/hosting/optimised-vps')->assertStatus(301)->assertRedirect(route('hosting.vps').'#plans');
+    }
+    public function test_new_product_pages_render(): void
+    {
+        $this->get(route('hosting.unlimited'))->assertOk()->assertSee('Unlimited hosting plans');
+        $this->get(route('hosting.cloud'))->assertOk()->assertSee('Cloud hosting plans');
+        $this->get(route('hosting.shared'))->assertOk()->assertSee('Premium hosting plans');
+        $this->get(route('hosting.managed-vps'))->assertOk()->assertSee('Advanced Managed')->assertSee('Optional add-ons');
+        $this->get(route('email.workspace'))->assertOk()->assertSee('Google Workspace Business Email');
+        $this->get(route('offers'))->assertOk()->assertSee('.com bulk pricing')->assertSee('₹571');
+        $this->get(route('sales'))->assertOk()->assertSee('Talk to our sales team');
+    }
+
+    public function test_live_site_php_urls_redirect_permanently(): void
+    {
+        foreach (config('ambition.live_redirects') as [$path, $route, $anchor]) {
+            $this->get($path)->assertStatus(301)->assertRedirect(route($route).($anchor ? "#{$anchor}" : ''));
+        }
+    }
+
+    public function test_agent_vps_cards_link_each_plan_size_to_developerjet_like_the_live_page(): void
+    {
+        $utm = 'utm_source=ambitionhost&amp;utm_medium=referral&amp;utm_campaign=agent_vps';
+        $res = $this->get(route('hosting.agent'))->assertOk()
+            ->assertSeeInOrder(['Maple', 'Aurora', 'Edge', 'Rise', 'Boost', 'Prime', 'Power', 'Ultra', 'Titan', 'Infinity'])
+            ->assertSee('https://developerjet.com/n8n?'.$utm.'&amp;utm_content=n8n-maple&amp;plan=n8n-maple#plan-n8n-maple', false)
+            ->assertSee('https://developerjet.com/hermes-cli?'.$utm.'&amp;utm_content=hermes-maple&amp;plan=hermes-cli-maple', false)
+            ->assertSee('https://developerjet.com/hermes-workspace?'.$utm.'&amp;utm_content=hermes-prime&amp;plan=hermes-workspace-prime', false)
+            ->assertSee('https://developerjet.com/ai-complete-bundle?'.$utm.'&amp;utm_content=ai-bundle-power&amp;plan=ai-complete-bundle#plan-ai-complete-bundle', false)
+            ->assertSee('https://developerjet.com/plans?'.$utm.'&amp;utm_content=titan', false);
+        $this->assertSame(10, substr_count($res->getContent(), 'data-setup-links'));
+        $this->assertEquals(799, app(PricingService::class)->quote('agent-maple', 'monthly', 'INR')['per_unit']);
+        $this->assertEquals(16549, app(PricingService::class)->quote('agent-infinity', 'monthly', 'INR')['per_unit']);
+        // Other plan cards carry no partner links.
+        $this->get(route('hosting.agency'))->assertOk()->assertDontSee('data-setup-links', false);
+    }
+
+    public function test_agency_page_sells_four_monthly_plans_at_the_owner_prices(): void
+    {
+        $pricing = app(PricingService::class);
+        $this->assertSame('Agency Hosting', $pricing->group('agency')['name']);
+        foreach (['agency-starter' => 2325, 'agency-growth' => 4650, 'agency-power' => 9300, 'agency-enterprise' => 18600] as $slug => $inr) {
+            $this->assertEquals($inr, $pricing->quote($slug, 'monthly', 'INR')['per_unit'], $slug);
+        }
+        $this->get(route('hosting.agency'))->assertOk()
+            ->assertSeeInOrder(['Starter', 'Growth', 'Power', 'Enterprise'])
+            ->assertSee('20 cPanel accounts')->assertSee('Paid upgrade to 2,000 total')->assertSee('2,325');
+        // Like the live site: AI VPS in the primary nav next to VPS, Agency in the footer; AI Hosting is retired (301).
+        $this->get('/')->assertSeeInOrder([route('hosting.agent'), route('hosting.agency')], false)->assertDontSee('/ai-hosting', false);
+        $this->get('/ai-hosting')->assertRedirect(route('hosting.agent'))->assertStatus(301);
+    }
+}

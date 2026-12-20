@@ -1,0 +1,38 @@
+@extends('layouts.client', ['title' => 'My domains'])
+
+@section('client')
+<x-ui.page-header title="My domains" description="Nameservers, DNS records, transfer codes, auto-renew and renewals.">
+    <x-slot:actions>
+        <x-ui.button variant="outline" icon="arrow-right-left" :href="route('domains.transfer')">Transfer in</x-ui.button>
+        <x-ui.button variant="primary" icon="search" :href="route('domains.index')">Register a domain</x-ui.button>
+    </x-slot:actions>
+</x-ui.page-header>
+
+<x-ui.table :empty="$domains->isEmpty()" label="Your domains" caption="Your domains" class="[&_caption]:sr-only">
+    <x-slot:head><th scope="col">Domain</th><th scope="col">Status</th><th scope="col">Expires</th><th scope="col">Auto-renew</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
+    <x-slot:emptyState>
+        <x-ui.empty-state icon="globe" title="No domains yet" description="Search for your name, or bring a domain you already own." class="border-0">
+            <x-ui.button variant="primary" icon="search" :href="route('domains.index')">Find a domain</x-ui.button>
+            <x-ui.button variant="outline" :href="route('domains.transfer')">Transfer a domain</x-ui.button>
+        </x-ui.empty-state>
+    </x-slot:emptyState>
+    @foreach ($domains as $domain)
+        <tr>
+            <td>
+                <a href="{{ route('dashboard.domains.show', $domain) }}" class="flex items-center gap-2.5 font-semibold text-ink hover:text-cobalt">
+                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-cobalt-tint text-cobalt"><x-lucide name="globe" class="size-4" /></span>{{ $domain->name }}
+                </a>
+            </td>
+            <td><x-status :status="$domain->status" /></td>
+            <td class="whitespace-nowrap">
+                {{ $domain->expires_at?->format('j M Y') ?? '—' }}
+                @if ($domain->expires_at && $domain->status === 'active' && $domain->expires_at->isBefore(now()->addDays(30)))
+                    <x-ui.badge variant="warning" class="ml-1">Soon</x-ui.badge>
+                @endif
+            </td>
+            <td>@if ($domain->auto_renew)<x-ui.badge variant="success" dot>On</x-ui.badge>@else<x-ui.badge variant="muted">Off</x-ui.badge>@endif</td>
+            <td class="text-right"><x-ui.button size="sm" variant="outline" :href="route('dashboard.domains.show', $domain)">Manage<span class="sr-only"> {{ $domain->name }}</span></x-ui.button></td>
+        </tr>
+    @endforeach
+</x-ui.table>
+@endsection

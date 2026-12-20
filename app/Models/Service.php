@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\BillingCycle;
+use App\Services\Pricing\PricingService;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** A hosting product a client owns (shared, WordPress, VPS, cloud, AI, reseller, email, SSL). */
+class Service extends Model
+{
+    protected $fillable = [
+        'user_id', 'order_id', 'plan_slug', 'group', 'cycle', 'domain', 'status', 'currency',
+        'recurring_amount', 'first_payment_amount', 'activated_at', 'next_due_at', 'server_id', 'username', 'password', 'pending_plan_slug',
+        'suspended_at', 'suspension_reason', 'terminated_at', 'provisioning_error', 'vps_node_id', 'vm_id', 'ip_address',
+    ];
+
+    protected $hidden = ['password'];
+
+    protected $casts = [
+        'recurring_amount' => 'decimal:2',
+        'first_payment_amount' => 'decimal:2',
+        'activated_at' => 'datetime',
+        'next_due_at' => 'datetime',
+        'suspended_at' => 'datetime',
+        'terminated_at' => 'datetime',
+        'password' => 'encrypted',
+    ];
+
+    public function server(): BelongsTo
+    {
+        return $this->belongsTo(Server::class);
+    }
+
+    /** True when a control panel account exists for single sign-on. */
+    public function hasPanel(): bool
+    {
+        return $this->server_id !== null && filled($this->username) && in_array($this->status, ['active', 'suspended'], true);
+    }
+
+    /** Groups listed under "VPS & Cloud Servers" in the client area. */
+    public const SERVER_GROUPS = ['vps', 'agent', 'cloud'];
+
+    /** Groups whose plans are a VPS (a management plan, group vps-managed, can run on any of them). */
+    public const VPS_GROUPS = ['vps', 'agent'];
+
+    public function vpsNode(): BelongsTo
+    {
+        return $this->belongsTo(VpsNode::class);
+    }
+
+    /** Linked to a virtual machine on a VPS node: the client gets power, reinstall, console and usage controls. */
+    public function hasVpsControl(): bool
+    {
+        return $this->vps_node_id !== null && filled($this->vm_id) && in_array($this->status, ['active', 'suspended'], true);
+    }
+
+    public function isServer(): bool
+    {
+        return in_array($this->group, self::SERVER_GROUPS, true) || $this->vps_node_id !== null;
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function invoiceItems(): HasMany
+    {
+        return $this->hasMany(InvoiceItem::class);
+    }
+
+    /** Catalogue entry (specs, resources) from PricingService; null if the plan was retired. */
+    public function plan(): ?array
+    {
+        return app(PricingService::class)->plan($this->plan_slug);
+    }
+
+    public function name(): string
+    {
+        $pricing = app(PricingService::class);
+
+        return ($pricing->group($this->group)['name'] ?? ucfirst($this->group)).' — '.($this->plan()['name'] ?? $this->plan_slug);
+    }
+
+    public function cycleLabel(): string
+    {
+        return BillingCycle::tryFrom($this->cycle)?->label() ?? (self::NON_RECURRING[$this->cycle] ?? $this->cycle);
+    }
+
+    /** WHMCS cycles kept on imported services that never renew (no next_due_at, no renewal invoice). */
+    public const NON_RECURRING = ['onetime' => 'One time', 'free' => 'Free'];
+
+    /** False for imported one-time and free services: they are never renewed. */
+    public function isRecurring(): bool
+    {
+        return BillingCycle::tryFrom((string) $this->cycle) !== null;
+    }
+
+    /** An unpaid invoice already raised for this service (renewal and/or upgrade), so we never raise two. */
+    public function openInvoice(string ...$kinds): ?Invoice
+    {
+        $kinds = $kinds ?: ['renew_service', 'upgrade_service'];
+
+        return Invoice::where('status', 'unpaid')
+            ->whereHas('items', fn ($q) => $q->where('service_id', $this->id)->whereIn('kind', $kinds))
+            ->latest()->first();
+    }
+}
