@@ -1,22 +1,21 @@
-# AmbitionHost.in — Permanent Project Rules
+# EnergyHost — Permanent Project Rules
 
-> Read this file, `docs/BLUEPRINT.md` (owner's master blueprint, Hindi; PDF `docs/AmbitionHost-Master-Blueprint.pdf`),
-> `docs/SRS.md` (requirements + status + open questions) and `PROGRESS.md` before doing anything. They are the memory of this
-> project across sessions and Claude accounts. Git history is the source of truth.
+> Read this file and `PROGRESS.md` before doing anything. They are the memory of this project across sessions and Claude
+> accounts. Git history is the source of truth. `docs/` holds the requirement documents of the backend this app was built
+> from (AmbitionHost); the billing, security and automation rules there still apply, the brand and design do not.
 
 ## 1. What we are building
 
-A **100% self-hosted, standalone Laravel application** for AmbitionHost.in (Indian web hosting company):
-public marketing site + native cart/checkout + client dashboard + admin billing portal.
+A **100% self-hosted, standalone Laravel application** for EnergyHost (Indian web hosting company, JIXTECH PRIVATE LIMITED):
+public marketing site + native cart/checkout + client dashboard + admin billing portal + live chat.
 
-**Owner's standing goal:** the live site https://www.ambitionhost.in/ (today on WHMCS) keeps every page and **the same
-prices**; only the design changes. The backend is our own, at WHMCS level, and must plug into any template/frontend for
-any hosting or domain company (themes are swappable, brand is data, backend never depends on a theme).
-
-**WHMCS is being retired.** There are NO WHMCS redirects, NO WHMCS API calls and NO WHMCS PIDs at runtime.
-Existing WHMCS data (clients, services, domains, invoices, tickets, products) will be migrated into this
-app's database by `php artisan whmcs:import` (Phase 5). The only WHMCS reference allowed in the schema is a
-nullable `legacy_whmcs_*` column used by that importer.
+**Owner's standing rules:**
+- **The frontend design is locked.** It is the uploaded EnergyHost design kept verbatim in `design/original/`
+  (PHP prototype) and served from `public/assets/css/style.css` + `public/assets/img/*` (byte-identical copies, guarded by
+  `DesignTest`). Never change its colours, layout or type. New pages and content are welcome, built from its own classes.
+- **No WHMCS.** There is no WHMCS importer, legacy password provider, `legacy_whmcs_*` column or WHMCS link anywhere.
+  The backend (billing, provisioning, domains, DNS, VPS, tickets, wallet, themes, roles) is our own.
+- The backend must plug into any template (themes are swappable, brand is data, backend never depends on a theme).
 
 ## 2. Stack
 
@@ -41,7 +40,7 @@ nullable `legacy_whmcs_*` column used by that importer.
   - `<x-tld-price tld="co.in" action="register|renew|transfer" />`
   - `<x-currency-switcher />`, `<x-cycle-toggle>`, `<x-tax-note />` (e.g. "+18% GST" only while INR is active)
   - `<x-add-to-cart plan="..." cycle="..." />` posts to the internal cart.
-- DB stores **cycle totals** (e.g. triennial ₹69/mo is stored as `price = 2484.00`); `PricingService::quote()` derives per-month figures.
+- DB stores **cycle totals** (e.g. yearly ₹99/mo is stored as `price = 1188.00`); `PricingService::quote()` derives per-month figures.
   A currency with no explicit price row is auto-converted from the default currency with `currencies.exchange_rate`.
 - Plan technical data also lives on `hosting_plans`: `resources` (JSON: cpu, ram, storage, io, iops, ep, nproc, php_workers,
   inodes, backups, security, …; labels/icons in `ambition.resource_labels`) and `free_domain` (e.g. `.in`). Offers and
@@ -58,9 +57,8 @@ nullable `legacy_whmcs_*` column used by that importer.
 
 - All "Buy now" / "Order" buttons → `POST /cart/add` (`route('cart.add')`). Domain search → `GET /domains/check` (JSON, RDAP-based, concurrent).
 - Client login → `route('login')` (native Laravel auth); logged-in users → `route('dashboard')`.
-- No link may point to WHMCS (`my.ambitionhost.in`, `cart.php`, `clientarea.php`, …).
 - Link to a product group with `app(PricingService::class)->groupUrl('vps')` (route + anchor from the group's `route`/`anchor`
-  in `config/ambition_pricing.php`), never a literal path. Old URLs live in `legacy_path` and 301 to the new page.
+  in `config/ambition_pricing.php`), never a literal path. The original site's `*.php` URLs 301 to the new pages (`ambition.live_redirects`).
 - Sensitive cart data (EPP/auth codes) is stored encrypted (`Crypt`) and never echoed back to the page.
   `domains.epp_code` uses the `encrypted` cast, is `$hidden`, and is shown only in the response to an explicit POST.
 
@@ -71,7 +69,7 @@ nullable `legacy_whmcs_*` column used by that importer.
 - An invoice is paid only through `BillingService::markPaid()` (idempotent, checks amount + currency, assigns the FY number).
   Gateways verify signatures; webhooks live under `/webhooks/*` (CSRF-exempt). `TestGateway` must never work in production.
 - Client-area controllers call `$this->own($record)` before touching a record (another account's id → 404).
-- **Wallet** (WHMCS credit balance): only `WalletService` changes `users.wallet_balance` (row lock + `wallet_transactions` ledger line
+- **Wallet** (credit balance): only `WalletService` changes `users.wallet_balance` (row lock + `wallet_transactions` ledger line
   with `balance_after` + `Audit::log`). Funds come in only through billing staff at `/admin/clients/{user}#wallet` after the sales team
   takes payment (WhatsApp / UPI / bank); a top-up **requires a transaction ID, unique across top-ups**, and carries **no GST** (an advance,
   not a sale). Clients pay checkout or an unpaid invoice with `gateway=wallet` (full amount only); `payInvoice()` debits and calls
@@ -89,7 +87,7 @@ nullable `legacy_whmcs_*` column used by that importer.
   theme live in `site_settings`, edited at `/admin/settings`. `BrandService::apply()` (boot) overlays them onto `config('ambition.*')`,
   the mail From name and `billing.seller_state`. Views, mails and invoices read `config('ambition.name')` etc.: never type the
   company name, email or GSTIN into a view.
-- **Themes (like WHMCS `/templates`):** a theme is `{root}/{slug}/theme.json` (`slug`, `name`, `version`, `author`,
+- **Themes:** a theme is `{root}/{slug}/theme.json` (`slug`, `name`, `version`, `author`,
   `description`, `screenshot`, `layouts`) + `views/` holding only the views it changes; `ThemeManager` puts the active
   theme's `views/` in front of `resources/views`. Roots: `resources/themes` (bundled: `default` = the approved light UI in
   `resources/views`, `cloud-pro` starter) and `config('admin.themes_path')` (ZIP uploads, default `storage/app/themes`).
@@ -99,8 +97,8 @@ nullable `legacy_whmcs_*` column used by that importer.
   `/admin/themes` (admin role): gallery, staff-only live preview `?preview_theme=slug` (`ApplyTheme` middleware, session,
   `?preview_theme=off`), 1-click activate, ZIP install via `ThemeInstaller` (allow-listed files, no PHP tags/`@inject`,
   deny-listed calls, no admin/invoices/mail/billing/errors overrides, compiled Blade must parse). `/admin` always renders with
-  the default theme; recovery from the shell: `php artisan theme:use default`. Every theme must keep the light theme rules
-  (`LightThemeTest` scans `resources/themes` too) and render every public page (`ThemeTest`).
+  the default theme; recovery from the shell: `php artisan theme:use default`. Every theme must render every public page (`ThemeTest`)
+  and keep the locked EnergyHost look unless the owner asks for a new theme.
 - **First-visit currency:** cookie > session > visitor country (`CountryResolver`: CF-IPCountry and other CDN headers, then
   optional `GEOIP_LOOKUP_URL`) mapped through `billing.currency_by_country` > default.
 - **Admin URL + staff login:** the admin area lives under `config('admin.path')` (default `admin`, env `ADMIN_PATH`, changed by an
@@ -108,14 +106,13 @@ nullable `legacy_whmcs_*` column used by that importer.
   cached routes are rebuilt). Staff sign in at `route('admin.login')` (`/{path}/login`, clients get the generic error); guests of the
   admin area are sent there (`redirectGuestsTo`). Never hardcode `/admin` or `is('admin/*')`: use the route names / `config('admin.path')`.
   A custom path is never listed in robots.txt. First admin: `php artisan admin:user`.
-- **Roles (WHMCS Administrator Roles):** `users.role` = client | support | billing | admin | staff (custom role), plus
+- **Roles:** `users.role` = client | support | billing | admin | staff (custom role), plus
   `users.staff_role_id` → `staff_roles` (permissions JSON). 32 permissions in `config/permissions.php`; system roles Administrator,
   Billing, Support, Sales, Domain team, Managed services team; custom roles at `/admin/staff/roles`, staff at `/admin/staff`.
   `EnsureStaff` checks the route name against `permissions.routes` (wildcards; **every new admin route needs an entry**), else
   falls back to the old `staff:billing` / `staff:admin` strings. Check with `$user->hasPermission()` or `@can('domains.manage')`.
   Clients and disabled staff get 404, missing permission 403, admins pass all; the last Administrator cannot be removed.
   Staff need 2FA when `ADMIN_REQUIRE_2FA`. First admin: `php artisan admin:user`.
-- **Passwords:** the `legacy-eloquent` provider accepts WHMCS hashes in `users.legacy_password` once, then rehashes to bcrypt.
   2FA is TOTP (`Totp`, `TwoFactor`) with hashed recovery codes.
 - **Secrets:** server and registrar credentials are `encrypted` casts, write-only in forms (blank = keep), never echoed,
   and redacted by `Audit::log()`. Record every staff/security/provisioning action with `Audit::log($action, $subject, $meta)`.
@@ -132,9 +129,9 @@ nullable `legacy_whmcs_*` column used by that importer.
 - **EPP codes (blueprint):** never shown to a client from the API. Locked for `registrars.epp_lock_days` (60) after purchase; then a
   request = ticket + staff alerts (`EppRequests`); staff fetch the code once in admin. Per-TLD `auto_purchase` is the only automatic
   buying path. Clients keep our nameservers unless `clients_can_change_nameservers` is on.
-- **Renewals (WHMCS rule):** bill `services.recurring_amount` / `domains.recurring_amount` (per year), catalogue price only as fallback
+- **Renewals:** bill `services.recurring_amount` / `domains.recurring_amount` (per year), catalogue price only as fallback
   or on downgrade. Invoice loop 10 / 5 / 3 days, suspend on the due date (`config/billing.php`); unpaid invoices are proformas.
-- **Clients:** `client_number` ("Client #N", WHMCS id kept) and a unique 6-digit `support_pin` (hidden, redacted in Audit); search
+- **Clients:** `client_number` ("Client #N") and a unique 6-digit `support_pin` (hidden, redacted in Audit); search
   clients only through `User::search()`.
 - **Order alerts:** every order → Telegram (team chat) + mail to sales (+ domain team when it has a domain) via `OrderAlerts`;
   `orders:remind-pending` repeats on Telegram every N minutes (default 30) while a paid order is not active. Settings in `/admin/settings`.
@@ -153,7 +150,6 @@ nullable `legacy_whmcs_*` column used by that importer.
   is refused in production. Features a panel lacks are hidden via `supports()`.
 - **Cache arrays, not objects:** `cache.serializable_classes = false`, so an object read back from the cache is
   `__PHP_Incomplete_Class`. Tests serialize the array store too (`tests/TestCase.php`) so this fails in CI, not in production.
-- **WHMCS import** is the only code that reads WHMCS: `WhmcsImporter` on the `whmcs` connection, matched on `legacy_whmcs_*`
   (idempotent), chunked, `--dry-run` rolls back. Never call it from the site at runtime.
 
 ## 5. Zero broken links rule
@@ -173,71 +169,24 @@ nullable `legacy_whmcs_*` column used by that importer.
   Never type `'@context'` in a Blade file: Laravel 12.75+ compiles it as a directive even inside an echo (`JsonLdTest` guards this).
 - `/sitemap.xml` and `/robots.txt` are dynamic routes; there is no static `public/robots.txt`. Outside production robots disallows everything.
 
-## 6. Design system: "Daylight & Cobalt" (bright, airy light UI)
+## 6. Design system: EnergyHost (locked)
 
-Benchmark: Hostinger / Namecheap / SiteGround clarity, but crisper. **There are no dark surfaces anywhere**: no black or
-navy full-width bands, no dark cards, no dark mock-ups or terminals. Tokens live in `resources/css/app.css` (`@theme`);
-use the token utilities (`bg-cloud`, `text-ink-soft`, `border-line-sky`, …), never raw hex in Blade.
-Exception: inside inline `<svg>` illustrations (`components/art/*`) palette hex values are allowed as SVG `fill`/`stroke`,
-and none may be darker than cobalt (relative luminance < 0.08 fails `LightThemeTest`).
-
-| Token | Hex | Use |
-|---|---|---|
-| `paper` | `#FFFFFF` | Page canvas, cards, mock-ups |
-| `cloud` | `#F4F7FE` | Soft sky-tinted section (plans, infrastructure, FAQ) |
-| `cloud-deep` | `#EEF4FF` | Hero gradient end, tinted panels |
-| `sky` | `#DBEAFE` | Footer canvas only (white cards and badges sit on it) |
-| `ice` | `#F8FAFC` | Neutral light slate: footer, table heads, hovers |
-| `line` | `#E2E8F0` | Neutral hairlines, hero grid lines |
-| `line-sky` | `#DBEAFE` | Card and mock-up borders |
-| `line-strong` | `#CBD5E1` | Control outlines, idle switches, neutral bars |
-| `ink` | `#0F172A` | Headings (17.9:1) |
-| `ink-strong` | `#1E293B` | Footer links, emphasised body |
-| `ink-soft` | `#475569` | Body text (7.6:1 on white, 6.9:1 on cloud-deep) |
-| `cobalt` / `cobalt-hover` / `cobalt-tint` | `#2563EB` / `#1D4ED8` / `#EFF6FF` | Primary CTA, links, active toggles, focus ring; tint for icon chips |
-| `indigo` / `indigo-hover` / `indigo-tint` | `#4F46E5` / `#4338CA` / `#EEF2FF` | Gradient partner on CTAs, active tabs, search-bar focus |
-| `violet` / `violet-tint` | `#7C3AED` / `#F5F3FF` | Illustration accent only |
-| `emerald` | `#059669` | Savings/trust icons and borders, "Most popular" card border |
-| `emerald-strong` | `#047857` | Small emerald text, solid "Most popular"/offer badge with white text |
-| `emerald-bright` / `emerald-tint` | `#10B981` / `#ECFDF5` | Status dots, chart fills / success pill background |
-| `amber` / `amber-strong` / `amber-tint` | `#F59E0B` / `#B45309` / `#FFFBEB` | Warning dot / warning text / warning pill background |
-| `danger` / `danger-tint` | `#B91C1C` / `#FEF2F2` | Errors, outage |
-
-- **Hero:** `<section class="hero-light …">` + `<div class="hero-grid …">` (white → ice-blue radial light, faint `line` grid).
-  Headings `ink`, body `ink-soft`. `x-page-hero` already does this.
-- **Section rhythm:** alternate `bg-paper` and `bg-cloud` (with `border-line-sky` hairlines). The only saturated band is the
-  final CTA (`bg-linear-to-r from-cobalt to-indigo`, white text). Footer is `bg-sky` (#DBEAFE, clear light blue) with a `line-sky` top border, a 4px cobalt→indigo→violet accent hairline (decoration, never behind text),
-  a help strip of three white cards (sales / support / email, tinted icon chips), icon-chip column headings and `ink-strong` links.
-- **Cards & mock-ups:** `.card` (white, `line-sky` border, `--shadow-card` = `0 20px 40px -15px rgb(37 99 235 / .12)`),
-  `.mock` / `.mock-bar` / `.mock-tile` for dashboard previews (`--shadow-mock`). Glass bezel: `bg-paper/60 backdrop-blur border-line-sky`.
-- **Status pills:** `.pill-good`, `.pill-warn`, `.pill-info`, `.pill-bad`, `.pill-muted` (+ `.pill-dot`). Tint background,
-  `*-strong` text, bright dot. **Bright shades (`emerald-bright`, `amber`) are never used for text** (too light on white).
-- **Contrast rule (WCAG AA):** body ≥ 4.5:1, large text ≥ 3:1, on the actual background. White text only on `cobalt`,
-  `indigo`, `emerald-strong` or the CTA gradient. Checked by the Playwright contrast scan described in `PROGRESS.md`.
-- **Emerald is reserved** for savings badges (`.badge-save`), status dots (`.status-dot`), "Most popular" and success states.
-  Cobalt→indigo is the only CTA colour (`btn-primary` gradient; `btn-outline` and `btn-soft` for secondary actions).
-- Surfaces: hairline sky borders + soft blue elevation (`.card`, `--shadow-card`, `--shadow-lift`, `--shadow-mock`). Header is `.glass` (white/80 + backdrop blur).
-- Type: **Familjen Grotesk** (display, h1–h4) + **Hanken Grotesk** (body). Monospace only inside real terminal/code samples.
-- Icons: **Lucide** only, via `<x-lucide name="server" class="size-5" />`. Icons are vendored into `resources/icons/lucide.php`
-  by `npm run icons` (scans quoted names in views + config). Run it after using a new icon name; outside production an unknown
-  name throws, so `php artisan test` (RouteAuditTest) catches a missing icon.
-- Buttons: `btn-primary` (cobalt→indigo gradient, white text), `btn-outline` (white, `line-strong` border), `btn-soft` (cobalt tint).
-- Avoid generic-AI tells: no all-caps eyebrow labels, no fake "01/02/03" numbering, no fade-up on every section.
-- **Colour & motion (owner decision 2026-12-12):** the site must feel colourful and alive on a light base, for every page, the
-  admin and the client area. Accent colours beyond cobalt: `rose` (#E11D48), `cyan` (#0E7490, `cyan-bright` for gradients/icons only),
-  violet, emerald-strong, amber-strong. Building blocks in `app.css`: `.tile` + `style="--tile: var(--color-…)"` (coloured border,
-  shadow, hover lift), `.tile-chip` (gradient icon chip, white icon), `.tile-wash` (soft tint), `.feature-tile` (colour cycles by
-  list position), `.vps-tile`, `.aurora` (drifting colour glows in heroes: home + `x-page-hero`), `.text-shine` (animated gradient
-  headline text), `.ring-spin` (rotating gradient ring: hero domain search, `glow` prop), `.float-y`, `.grad-move` (CTA band, admin
-  topbar line), `.portal-glow` (admin/client canvas). Plan cards are `compact` by default with a coloured top strip.
-  All motion is ambient and stops under `prefers-reduced-motion`. Text colours still pass AA (never `*-bright` or amber for text).
-- Homepage hero is centred: the domain search sits in the middle (results open downward, nothing beside it moves). Copy is
-  global, not India-only (clients abroad): servers in India, USA, Canada and Europe. The footer has no giant brand wordmark.
-- Illustrative numbers (speed model, mock dashboards, example inboxes) are always labelled "Illustrative" / "Example" on the card.
-- Copy: plain, sentence case, user-centred, active verbs ("Get Business", "Add to cart"). Indian context: GST, UPI, RuPay, ₹ first.
-- Page copy (product headlines, FAQs, testimonials, status, contact) lives in `config/ambition.php`, never inline.
-- **Reviews and ratings must be real.** `ambition.reviews.items` holds only real, permissioned customer quotes (empty = section hidden).
-  The rating badge renders only when `AMBITION_RATING_SCORE` + `AMBITION_RATING_URL` point at a real public profile. Never invent either.
+- **Public site:** `public/assets/css/style.css` is the original stylesheet, unchanged. Palette tokens there: `--bg #F2F3EF`,
+  `--ink #0F1A16`, `--forest #0E2A22`, `--lime #D5F26B`, `--green #2E7D5B`, `--mint`, `--lavender`, `--orange`. Fonts:
+  Space Grotesk (display) + Inter (body), self-hosted via `@fontsource/*` in `resources/css/energyhost.css`.
+  `energyhost.css` only adds classes the original had no equivalent for (currency pills, prose, form errors); it never
+  redefines a design token. Laravel views use the original class names (`panel`, `hero`, `plan`, `btn btn-lime`, `faq`, …).
+- **Building blocks** (`resources/views/components/eh/*`): hero, page-hero, section-head, plans (cycle toggle + `<x-price>` +
+  cart form), compare-table, faq (FAQPage JSON-LD), steps, dark-tiles, feature-cards, forest-band, field, billing-fields,
+  auth, flash, icon, logo, text. Page copy lives in `config/energyhost.php`; prices inside copy are tokens
+  `{price:slug}`, `{price:slug:year}`, `{tld:com}` rendered by `App\Support\Copy` / `<x-eh.text>` (themes use `<x-eh.text>`:
+  static calls are not allowed in uploaded themes).
+- **Client area + admin** use the Tailwind UI kit (`resources/css/app.css`) with tokens retuned to the EnergyHost palette
+  (ink, green-ink primary `#1F5C43`, lime tints, Space Grotesk + Inter). Token names (`cobalt`, `indigo`, …) are kept so
+  every view follows; change values in `@theme`, never raw hex in Blade.
+- **Contrast (WCAG AA):** body ≥ 4.5:1, large text ≥ 3:1. Lime is a background with ink text, never text on white.
+- Copy: plain, sentence case, user-centred, active verbs. Indian context: GST, UPI, RuPay, ₹ first.
+- **Reviews and ratings must be real.** Never invent quotes, ratings or figures; illustrative numbers are labelled.
 - Every page: responsive to 360px, visible keyboard focus, semantic headings, `aria` where needed.
 
 ## 7. Code map
@@ -258,25 +207,27 @@ app/Http/Controllers/SeoController.php      sitemap.xml, robots.txt, publicRoute
 app/Http/Controllers/Auth/LoginController.php  client-area login/logout
 resources/js/{currency,menu,domain-search}.js  currency+cycle engine, mega-menu/drawer, live RDAP search
 resources/js/ui.js                progressive enhancement: specs drawers, tabs, speed model, TLD ticker, cache purge, play demos
-resources/views/components/*      price, tld-price, currency-switcher, cycle-toggle, add-to-cart, tax-note, pricing-boot,
-                                  plan-card (with "See full server specs" drawer from plan `resources`), domain-search, faq,
-                                  page-hero (optional aside), payment-badges, status-indicator, logo, icon/*, lucide,
-                                  tld-ticker, rating-badge, reviews
-resources/views/components/art/*  light SVG/HTML illustrations: server-rack, network-topology, iops-chart, speed-visualizer,
-                                  panel-showcase (tabs), lscache-panel, inbox, datacenter
-tests/Feature/LightThemeTest.php  guards the light theme (no retired dark tokens, no near-black SVG colours)
-app/Support/Icons.php + resources/icons/lucide.php   vendored Lucide icons (`npm run icons`, scripts/build-icons.mjs)
-resources/views/layouts/app.blade.php       master layout: glass mega-menu header + enterprise footer
-resources/views/layouts/document.blade.php  long-form text pages (legal, about)
-resources/views/home.blade.php    homepage
-resources/views/hosting/{shared,wordpress,vps}.blade.php   dedicated product pages
-resources/views/products/{email,ssl}.blade.php  email + SSL product pages; AI Hosting page retired 2026-12-12 (/ai-hosting 301 → hosting.agent)
-resources/views/components/product/*        hero-cta, plans, compare, architecture, steps, faq-section, schema, why-us (config ambition.why_us.{hosting,domains,vps,managed,email}),
-                                  use-cases (ambition.products.{key}.use_cases), cross-sell (other groups / domains / transfer with live from-prices)
-                                  (product page building blocks; free migration = steps with ambition.migration; domains page: ambition.domain_guide + domain_faq)
-resources/views/pages/{domains,domain-transfer,contact,about,status}.blade.php
+resources/views/components/*      price, tld-price, add-to-cart, tax-note, pricing-boot, money, status, product/schema (UI kit for client/admin)
+resources/views/components/eh/*   EnergyHost building blocks (see section 6)
+app/Support/Copy.php              {price:..}/{tld:..} tokens + **bold** in config copy, brand rename
+config/energyhost.php             all public page copy (nav, footer, home, shared, cloud, agents, vps_pages, domains, legal, …)
+resources/views/layouts/app.blade.php       EnergyHost layout: announce bar, header (nav, currency pills, cart), footer, chat
+resources/views/home.blade.php, hosting/{shared,cloud,agents,vps-page}.blade.php (vps-page: vps|n8n|hermes|openclaw)
+resources/views/pages/{domains,domain-search,domain-transfer,contact,about,status}.blade.php, legal/page.blade.php ($doc)
+app/Http/Controllers/DomainController.php   domains.check (JSON) + domains.search (server-rendered results, noindex)
+resources/js/energyhost.js        public bundle: currency, billing toggle, tabs, forms, chat
+resources/views/errors/*          standalone error pages on style.css
+tests/Feature/{DesignTest,CatalogueTest,PagesAndAuthTest,PhaseThreeTest}.php   design lock, catalogue, pages
+app/Support/Icons.php + resources/icons/lucide.php   vendored Lucide icons for client/admin (`npm run icons`)
 
-# Phase 4: client billing (no WHMCS)
+# Live chat (Urja)
+config/chat.php                   assistant name, optional OpenAI-compatible AI (CHAT_AI_KEY/URL/MODEL), escalation words, extra knowledge
+app/Services/Chat/Urja.php        answers only from site FAQs (+ chat.knowledge); escalates refunds, legal, unknown questions
+app/Http/Controllers/ChatController.php + app/Models/{ChatThread,ChatMessage}.php   routes chat.* (POST JSON, throttle)
+                                  guests: email + session-scoped threads, escalation = Inquiry; clients: escalation = real Ticket
+resources/js/chat.js + resources/views/partials/chat.blade.php   original ehc-* widget; tests/Feature/Chat/ChatTest.php
+
+# Phase 4: client billing
 config/billing.php                GST rate, seller state, SAC, LUT ARN, invoice prefix, gateways (preferred, test_mode), GST state codes
 config/countries.php              ISO country list for billing addresses
 app/Models/{Order,Service,Domain,Invoice,InvoiceItem,Payment,Ticket,TicketMessage}.php   (+ User billing fields, billingSnapshot())
@@ -294,10 +245,9 @@ resources/views/{auth,checkout,billing,dashboard}/*   auth pages, checkout steps
 resources/views/components/{flash,status,money,checkout-steps}.blade.php, components/form/{field,billing-fields}.blade.php
 tests/Feature/Billing/*           checkout + GST, gateways/webhooks, auth, client area (link crawl, ownership, renew/upgrade, domains, tickets)
 
-# Phase 5: white-label, security, automation, admin, WHMCS import
+# Phase 5: white-label, security, automation, admin
 app/Models/SiteSetting.php + app/Services/Brand/{BrandService,ThemeManager}.php   brand + theme engine (cached)
 app/Services/Geo/CountryResolver.php      visitor country for the first-visit currency
-app/Auth/LegacyAwareUserProvider.php + app/Support/WhmcsPassword.php   WHMCS password hashes (bcrypt, md5:salt, md5)
 app/Services/Auth/{Totp,TwoFactor}.php    TOTP 2FA + recovery codes; Client\SecurityController, views auth/two-factor, dashboard/security
 app/Http/Middleware/EnsureStaff.php       `staff[:role]` alias; config/admin.php (2FA required, cron staleness, monitored commands)
 app/Support/Audit.php + app/Models/AuditLog.php   audit trail (secrets redacted)
@@ -305,12 +255,10 @@ app/Models/{Server,Registrar,DnsRecord,TicketAttachment,CronRun,ImportRun}.php
 app/Services/Provisioning/{ServerDriver,Provisioner}.php + Drivers/{Cpanel,DirectAdmin}Driver.php
 app/Services/Registrars/{RegistrarDriver,ManagesDns,DomainOperations,Contact}.php + Drivers/{Namecheap,ConnectReseller,Cosmotown}Driver.php
 app/Listeners/ProvisionPaidInvoice.php    InvoicePaid → provision / register / transfer / unsuspend (queued, after commit)
-app/Console/Commands/{GenerateRenewals,ProcessOverdue,SyncDomains,AdminUser,WhmcsImport}.php (+ Concerns/RecordsHeartbeat)
+app/Console/Commands/{GenerateRenewals,ProcessOverdue,SyncDomains,AdminUser}.php (+ Concerns/RecordsHeartbeat)
 app/Http/Controllers/Admin/*              Dashboard, Pricing, Settings, Server, Registrar, Client, Service, Domain, Invoice, Ticket, Audit, Migrate
 resources/views/layouts/admin.blade.php   admin shell (nav filtered by role); views in resources/views/admin/*
 resources/views/invoices/document.blade.php   the GST invoice body (shared by client + admin invoice pages)
-config/whmcs.php + database `whmcs` connection   importer settings (WHMCS_DB_*, WHMCS_PRODUCT_MAP, departments, registrar map)
-app/Services/Whmcs/WhmcsImporter.php + app/Jobs/RunWhmcsImport.php   chunked, idempotent import (CLI + /admin/migrate-whmcs)
 tests/Feature/{WhiteLabelTest,Security/*,Automation/*,Admin/*}.php
 
 # Phase 6: client portal, VPS control panel, theme manager
@@ -321,21 +269,13 @@ resources/views/dashboard/vps/{index,show}.blade.php   power, OS reinstall, root
 app/Services/Brand/{ThemeManager,ThemeInstaller,ThemeValidationException}.php + app/Http/Middleware/ApplyTheme.php   themes
 app/Http/Controllers/Admin/ThemeController.php + resources/views/admin/themes.blade.php   /admin/themes gallery, preview, activate, ZIP
 app/Console/Commands/ThemeUse.php         php artisan theme:use [slug]
-resources/themes/{default,cloud-pro}/     bundled themes (theme.json + screenshot.svg; cloud-pro/views overrides hero, page-hero, plan-card)
+resources/themes/{default,cloud-pro}/     bundled themes (theme.json + screenshot.svg; cloud-pro/views overrides components/eh/{hero,page-hero})
 tests/Feature/{Vps/VpsControlTest,Admin/ThemeTest}.php
 
-# Phase 7: live catalogue, VPS finder, cart + coupons
-config/ambition_pricing.php `$live()`      live monthly + yearly prices (ambitionhost.in); `$vpsSeries` = the 39 live VPS plans;
-                                  groups unlimited, shared (Premium), wordpress, cloud, vps, vps-managed, agent, agency, ai, email, workspace
-                                  (reseller, optimised VPS, SSL are retired: seeder deactivates them, URLs 301 to cloud / vps;
-                                  agency is sold again since 2026-12-10 at /hosting/agency, linked in the footer; primary nav like the live site:
-                                  Domains, Hosting, VPS, AI VPS (hosting.agent), Email; offer utility bar = ambition.offer_bar);
-                                  managed_addons + domain_offers (sold via sales, shown on pages)
-config/ambition.php live_redirects         live-site *.php paths → route (+anchor), 301 (routes/web.php legacy.live.*)
-config/ambition.php server_location, group_icons, cart_trust   cart badge, item icons, trust strip
-resources/views/hosting/{unlimited,cloud,managed-vps}.blade.php, products/workspace, pages/{offers,sales}
-resources/views/hosting/vps.blade.php (live layout: 4 series from ambition.products.vps.series, USA/India or Standard/Pro
-                                  toggles, card carousels of components/product/vps-card; #panel = cPanel & WHM management add-on)
+# Catalogue, cart + coupons
+config/ambition_pricing.php       EnergyHost plans: shared-{spark,boost,power}, cloud-{charge,surge,turbo}, vps-{volt,thunder,titan},
+                                  agent-{n8n,hermes,openclaw}-{volt,thunder,titan}; monthly = yearly rate = renewal; 61 TLDs; INR/USD/EUR
+config/ambition.php live_redirects         original *.php paths → route (+anchor), 301 (routes/web.php legacy.live.*)
 app/Models/PromoCode.php + app/Services/Cart/Promotions.php   coupon rules; Cart::summary() = lines, savings, discount, total
 app/Http/Controllers/CartController.php    cart.cycle, cart.promo, cart.promo.remove; Admin\CouponController (/admin/coupons, staff:billing)
 resources/views/cart/index.blade.php + components/art/empty-cart   two-column cart; discount = negative `discount` invoice item

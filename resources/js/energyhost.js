@@ -4,9 +4,11 @@
  */
 import { initCurrency, setCycle } from './currency';
 import { initUi } from './ui';
+import { initChat } from './chat';
 
 initCurrency();
 initUi();
+initChat();
 
 // Billing toggle (Monthly / Yearly): switches the surrounding [data-cycle-scope], so prices, "Billed" lines and the
 // hidden cycle inputs of the "Choose" forms follow it.

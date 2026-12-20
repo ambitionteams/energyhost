@@ -1,11 +1,11 @@
-/* Self-hosted fonts (Fontsource, latin subset): no third-party font CDN. */
-@import '@fontsource/hanken-grotesk/latin-400.css';
-@import '@fontsource/hanken-grotesk/latin-500.css';
-@import '@fontsource/hanken-grotesk/latin-600.css';
-@import '@fontsource/hanken-grotesk/latin-700.css';
-@import '@fontsource/familjen-grotesk/latin-500.css';
-@import '@fontsource/familjen-grotesk/latin-600.css';
-@import '@fontsource/familjen-grotesk/latin-700.css';
+/* Self-hosted fonts (Fontsource, latin subset): the EnergyHost pair, Space Grotesk (display) + Inter (body). */
+@import '@fontsource/space-grotesk/latin-500.css';
+@import '@fontsource/space-grotesk/latin-600.css';
+@import '@fontsource/space-grotesk/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
 @import 'tailwindcss';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -13,58 +13,57 @@
 @source '../themes';
 
 /*
-| AmbitionHost design tokens: "Daylight & Cobalt", a bright, airy light palette. See CLAUDE.md > Design system.
-| There are no dark surfaces. Contrast contract (WCAG AA):
-|   headings ink #0F172A (17.9:1 on white), body ink-soft #475569 (7.6:1 on white, 6.9:1 on cloud-deep)
-|   cobalt links 5.2:1 on white; white text on cobalt 5.2:1 / on indigo 6.3:1
-|   small status text uses the *-strong shade on its tint (emerald 5.2:1, amber 4.9:1); bright shades are dots/icons only
+| Client area + admin tokens in the EnergyHost palette (public/assets/css/style.css: --ink, --forest, --lime, --green, --mint,
+| --lavender, --orange). Token names are kept from the original UI kit so every view follows; only the values changed.
+| Contrast contract (WCAG AA): headings ink #0F1A16, body ink-soft #55605B (6.4:1 on white), links/buttons green-ink #1F5C43
+| (white text 7.9:1), small status text uses the *-strong shade on its tint; bright shades are dots/icons only.
 */
 @theme {
-    --font-sans: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Familjen Grotesk', 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
     /* Canvas */
     --color-paper: #ffffff;           /* page canvas, cards */
-    --color-cloud: #f4f7fe;           /* soft sky-tinted section */
-    --color-cloud-deep: #eef4ff;      /* hero gradient end, tinted panels */
-    --color-sky: #dbeafe;             /* footer canvas: clear light blue (ink-soft 6.4:1, ink-strong 12.6:1) */
-    --color-ice: #f8fafc;             /* neutral light slate: footer, hovers, table heads */
+    --color-cloud: #f2f3ef;           /* soft sky-tinted section */
+    --color-cloud-deep: #f6fbe6;      /* hero gradient end, tinted panels */
+    --color-sky: #eef8d0;             /* footer canvas: clear light blue (ink-soft 6.4:1, ink-strong 12.6:1) */
+    --color-ice: #f7f8f5;             /* neutral light slate: footer, hovers, table heads */
 
     /* Lines */
-    --color-line: #e2e8f0;            /* neutral hairline, hero grid */
-    --color-line-sky: #dbeafe;        /* card & mockup borders */
-    --color-line-strong: #cbd5e1;     /* control outlines, idle switches */
+    --color-line: #e2e5df;            /* neutral hairline, hero grid */
+    --color-line-sky: #e2e5df;        /* card & mockup borders */
+    --color-line-strong: #cfd4cb;     /* control outlines, idle switches */
 
     /* Text */
-    --color-ink: #0f172a;             /* headings */
-    --color-ink-strong: #1e293b;      /* footer links, emphasised body */
-    --color-ink-soft: #475569;        /* body */
+    --color-ink: #0f1a16;             /* headings */
+    --color-ink-strong: #17241f;      /* footer links, emphasised body */
+    --color-ink-soft: #55605b;        /* body */
 
     /* Brand & CTA */
-    --color-cobalt: #2563eb;          /* primary buttons, links, active toggles */
-    --color-cobalt-hover: #1d4ed8;
-    --color-cobalt-tint: #eff6ff;
-    --color-indigo: #4f46e5;          /* gradient partner for CTAs, active tabs, search bar */
-    --color-indigo-hover: #4338ca;
-    --color-indigo-tint: #eef2ff;
-    --color-violet: #7c3aed;          /* illustration accent */
-    --color-violet-tint: #f5f3ff;
-    --color-rose: #e11d48;            /* colour accent (homepage tiles, gradients); text only at 4.5:1+ (rose on white 4.7:1) */
-    --color-rose-tint: #fff1f2;
-    --color-cyan: #0e7490;            /* colour accent; cyan text on white 5.4:1 */
-    --color-cyan-bright: #06b6d4;     /* gradients and icons only */
-    --color-cyan-tint: #ecfeff;
-    --color-amber-tint-deep: #fef3c7;
+    --color-cobalt: #1f5c43;          /* primary buttons, links, active toggles */
+    --color-cobalt-hover: #0e2a22;
+    --color-cobalt-tint: #eef8d0;
+    --color-indigo: #2e7d5b;          /* gradient partner for CTAs, active tabs, search bar */
+    --color-indigo-hover: #1f5c43;
+    --color-indigo-tint: #e5f4ec;
+    --color-violet: #6b55c7;          /* illustration accent */
+    --color-violet-tint: #f1edfd;
+    --color-rose: #b4532a;            /* colour accent (homepage tiles, gradients); text only at 4.5:1+ (rose on white 4.7:1) */
+    --color-rose-tint: #fdf1e6;
+    --color-cyan: #0e6e6e;            /* colour accent; cyan text on white 5.4:1 */
+    --color-cyan-bright: #8fd9b6;     /* gradients and icons only */
+    --color-cyan-tint: #e8f7f1;
+    --color-amber-tint-deep: #fbe7c8;
 
     /* Status & savings */
-    --color-emerald: #059669;         /* icons, borders, "Most popular" border */
-    --color-emerald-strong: #047857;  /* small text on light, solid badge with white text (5.5:1) */
-    --color-emerald-bright: #10b981;  /* status dots, chart fills */
-    --color-emerald-tint: #ecfdf5;
-    --color-amber: #f59e0b;           /* warning dots */
-    --color-amber-strong: #b45309;    /* warning text */
-    --color-amber-tint: #fffbeb;
+    --color-emerald: #2e7d5b;         /* icons, borders, "Most popular" border */
+    --color-emerald-strong: #1f5c43;  /* small text on light, solid badge with white text (5.5:1) */
+    --color-emerald-bright: #8fd9b6;  /* status dots, chart fills */
+    --color-emerald-tint: #e5f4ec;
+    --color-amber: #f5b971;           /* warning dots */
+    --color-amber-strong: #9a5a12;    /* warning text */
+    --color-amber-tint: #fdf6ea;
     --color-danger: #b91c1c;
     --color-danger-tint: #fef2f2;
 
@@ -80,13 +79,13 @@
     --radius-panel: calc(var(--radius) + 6px);
 
     /* Quiet elevation for controls (shadcn shadow-xs / shadow-sm), tinted slate, never black. */
-    --shadow-xs: 0 1px 2px 0 rgb(15 23 42 / 0.05);
-    --shadow-sm: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.06);
-    --shadow-popover: 0 1px 2px rgb(15 23 42 / 0.05), 0 12px 32px -12px rgb(37 99 235 / 0.22);
+    --shadow-xs: 0 1px 2px 0 rgb(15 26 22 / 0.05);
+    --shadow-sm: 0 1px 3px 0 rgb(15 26 22 / 0.06), 0 1px 2px -1px rgb(15 26 22 / 0.06);
+    --shadow-popover: 0 1px 2px rgb(15 26 22 / 0.05), 0 12px 32px -12px rgb(31 92 67 / 0.22);
 
-    --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 20px 40px -15px rgb(37 99 235 / 0.12);
-    --shadow-lift: 0 2px 4px rgb(15 23 42 / 0.04), 0 28px 56px -18px rgb(37 99 235 / 0.24);
-    --shadow-mock: 0 1px 2px rgb(15 23 42 / 0.05), 0 32px 64px -28px rgb(37 99 235 / 0.30);
+    --shadow-card: 0 1px 2px rgb(15 26 22 / 0.04), 0 20px 40px -15px rgb(31 92 67 / 0.12);
+    --shadow-lift: 0 2px 4px rgb(15 26 22 / 0.04), 0 28px 56px -18px rgb(31 92 67 / 0.24);
+    --shadow-mock: 0 1px 2px rgb(15 26 22 / 0.05), 0 32px 64px -28px rgb(31 92 67 / 0.30);
 }
 
 /*
@@ -224,7 +223,7 @@
     .segmented > label:has(input:checked) {
         background: var(--seg-active-bg, linear-gradient(90deg, var(--color-cobalt), var(--color-indigo)));
         color: var(--seg-active-fg, var(--color-paper));
-        box-shadow: 0 6px 14px -8px rgb(37 99 235 / 0.7);
+        box-shadow: 0 6px 14px -8px rgb(31 92 67 / 0.7);
     }
     .segmented input { @apply sr-only; }
     /* Discount badge inside a cycle option: emerald on the idle option, white-on-emerald when selected. */
@@ -281,8 +280,8 @@
     @keyframes grad-move { to { background-position: 100% 0; } }
 
     /* Tinted tile with a colour of its own: <div class="tile" style="--tile: var(--color-violet)">. */
-    .tile { @apply relative overflow-hidden rounded-xl border bg-paper transition-[transform,box-shadow,border-color] duration-200; border-color: color-mix(in srgb, var(--tile, var(--color-cobalt)) 18%, white); box-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 14px 30px -18px color-mix(in srgb, var(--tile, var(--color-cobalt)) 45%, transparent); }
-    .tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tile, var(--color-cobalt)) 45%, white); box-shadow: 0 2px 4px rgb(15 23 42 / .05), 0 22px 40px -18px color-mix(in srgb, var(--tile, var(--color-cobalt)) 55%, transparent); }
+    .tile { @apply relative overflow-hidden rounded-xl border bg-paper transition-[transform,box-shadow,border-color] duration-200; border-color: color-mix(in srgb, var(--tile, var(--color-cobalt)) 18%, white); box-shadow: 0 1px 2px rgb(15 26 22 / .04), 0 14px 30px -18px color-mix(in srgb, var(--tile, var(--color-cobalt)) 45%, transparent); }
+    .tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--tile, var(--color-cobalt)) 45%, white); box-shadow: 0 2px 4px rgb(15 26 22 / .05), 0 22px 40px -18px color-mix(in srgb, var(--tile, var(--color-cobalt)) 55%, transparent); }
     .tile-chip { @apply grid size-10 shrink-0 place-items-center rounded-lg text-paper; background: linear-gradient(135deg, var(--tile, var(--color-cobalt)), color-mix(in srgb, var(--tile, var(--color-cobalt)) 60%, var(--color-indigo))); box-shadow: 0 8px 18px -8px var(--tile, var(--color-cobalt)); }
     .tile-wash { background: linear-gradient(160deg, color-mix(in srgb, var(--tile, var(--color-cobalt)) 9%, white), white 70%); }
 
@@ -511,7 +510,7 @@
     .sb-nav { @apply flex-1 overflow-y-auto overflow-x-hidden px-2 py-3; }
     .sb-group { @apply mb-1 mt-4 flex h-7 items-center px-2.5 text-xs font-semibold text-ink-soft first:mt-0; }
     .sb-link { @apply relative flex h-9 w-full items-center text-left gap-2.5 overflow-hidden rounded-md px-2.5 text-sm font-medium text-ink-strong outline-none transition-colors hover:bg-sidebar-accent hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/30 [&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:text-ink-soft hover:[&>svg]:text-cobalt; }
-    .sb-link[aria-current='page'] { @apply bg-linear-to-r from-cobalt to-indigo font-semibold text-paper [&>svg]:text-paper; box-shadow: 0 8px 18px -10px rgb(37 99 235 / .7); }
+    .sb-link[aria-current='page'] { @apply bg-linear-to-r from-cobalt to-indigo font-semibold text-paper [&>svg]:text-paper; box-shadow: 0 8px 18px -10px rgb(31 92 67 / .7); }
     .sb-link[aria-current='page']:hover { @apply text-paper; }
     /* Sidebar icons take a colour by position, so the menu reads at a glance. */
     .sb-nav li:nth-child(6n+1) > .sb-link:not([aria-current='page']) > svg { color: var(--color-cobalt); }
@@ -543,7 +542,7 @@
     .topbar { @apply sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line-sky bg-paper/85 px-4 backdrop-blur-xl backdrop-saturate-150 sm:gap-3 lg:px-6; }
     .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; background: linear-gradient(90deg, var(--color-cobalt), var(--color-cyan-bright), var(--color-violet), var(--color-rose)); background-size: 200% 100%; animation: grad-move 12s ease-in-out infinite alternate; opacity: .85; }
     /* Portal canvas: a soft colour glow behind the content (admin + client). */
-    .portal-glow { background: radial-gradient(60rem 28rem at 100% 0%, rgb(99 102 241 / .10), transparent 70%), radial-gradient(40rem 24rem at 0% 30%, rgb(6 182 212 / .08), transparent 70%), var(--color-cloud); }
+    .portal-glow { background: radial-gradient(60rem 28rem at 100% 0%, rgb(213 242 107 / .22), transparent 70%), radial-gradient(40rem 24rem at 0% 30%, rgb(143 217 182 / .14), transparent 70%), var(--color-cloud); }
 
     /* Admin panel polish (layouts/admin: <body class="adm">): a slimmer sidebar with an active marker, a denser data
        density (WHMCS-class lists that fit 1280 px), page headers with a hairline and refined button depth. */
@@ -560,8 +559,8 @@
     .adm .ui-table th:last-child, .adm .ui-table td:last-child { @apply pr-4; }
     .adm .ui-table td { overflow-wrap: normal; word-break: normal; }
     .adm .ui-table tbody tr:hover { @apply bg-cobalt-tint/40; }
-    .adm [data-slot='button']:is(.bg-cobalt, .from-cobalt) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(15 23 42 / .08), 0 6px 16px -8px rgb(37 99 235 / .55); }
-    .adm [data-slot='button'].border-line-strong { box-shadow: inset 0 -1px 0 rgb(15 23 42 / .04), 0 1px 2px rgb(15 23 42 / .05); }
+    .adm [data-slot='button']:is(.bg-cobalt, .from-cobalt) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(15 26 22 / .08), 0 6px 16px -8px rgb(31 92 67 / .55); }
+    .adm [data-slot='button'].border-line-strong { box-shadow: inset 0 -1px 0 rgb(15 26 22 / .04), 0 1px 2px rgb(15 26 22 / .05); }
 }
 
 /* Printing an invoice: only the document, on plain white. */

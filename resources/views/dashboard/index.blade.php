@@ -5,7 +5,7 @@
     $panelName = ['cpanel' => 'cPanel', 'directadmin' => 'DirectAdmin'];
     $payCurrency = $unpaidTotals->has($billingCurrency) ? $billingCurrency : $unpaidTotals->keys()->first();
     $quick = [
-        [route('dashboard.order'), 'Order a service', 'Hosting, VPS, email', 'plus'],
+        [route('dashboard.order'), 'Order a service', 'Hosting, VPS, AI agents', 'plus'],
         [route('domains.index'), 'Register a domain', 'Search 50+ extensions', 'globe'],
         [route('dashboard.vps'), 'KVM VPS', 'Power, console & OS', 'cpu'],
         [route('dashboard.invoices'), 'Billing', 'GST invoices and payments', 'receipt-indian-rupee'],

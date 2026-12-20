@@ -58,6 +58,17 @@ Route::get('/domains/check', [DomainController::class, 'check'])->middleware('th
 Route::view('/about', 'pages.about')->name('about');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1,contact.store')->name('contact.store');
+
+// Live chat widget (Urja): JSON, POST + CSRF, one counter for the whole widget.
+Route::prefix('chat')->name('chat.')->middleware('throttle:40,1,chat')->controller(\App\Http\Controllers\ChatController::class)->group(function () {
+    Route::post('/state', 'state')->name('state');
+    Route::post('/start', 'start')->name('start');
+    Route::post('/send', 'send')->name('send');
+    Route::post('/poll', 'poll')->name('poll');
+    Route::post('/rate', 'rate')->name('rate');
+    Route::post('/tickets', 'tickets')->name('tickets');
+    Route::post('/tickets/new', 'newTicket')->middleware('throttle:5,1,chat.ticket')->name('ticket');
+});
 Route::view('/status', 'pages.status')->name('status');
 Route::view('/terms', 'legal.page', ['doc' => 'terms'])->name('legal.terms');
 Route::view('/privacy', 'legal.page', ['doc' => 'privacy'])->name('legal.privacy');
