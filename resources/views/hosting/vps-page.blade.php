@@ -5,6 +5,10 @@
     $agent = $P['agent'];
     $group = $agent === 'vps' ? 'vps' : 'agent';
     $slugs = $agent === 'vps' ? ['vps-volt', 'vps-thunder', 'vps-titan'] : ["agent-{$agent}-volt", "agent-{$agent}-thunder", "agent-{$agent}-titan"];
+    // Plan cards: every plan on sale in the group (plans staff add in the Pricing Manager appear here too); the compare
+    // table keeps the three catalogue plans its spec rows describe.
+    $prefix = $agent === 'vps' ? 'vps-' : "agent-{$agent}-";
+    $cards = array_values(array_filter(array_column(app(\App\Services\Pricing\PricingService::class)->plans($group), 'slug'), fn ($s) => str_starts_with($s, $prefix)));
     $agentName = collect(config('energyhost.agent_list'))->firstWhere(0, $agent)[1] ?? null;
     $others = array_filter(config('energyhost.agent_list'), fn ($a) => $a[0] !== $agent);
 @endphp
@@ -21,7 +25,7 @@
 
 <section class="section" id="plans"><div class="wrap">
   <x-eh.section-head :eyebrow="$P['plans_eyebrow']" :title="$P['plans_title']" :lead="$P['plans_lead']" />
-  <x-eh.plans :plans="$slugs" :badges="config('energyhost.vps_badges')" :setup="config('energyhost.vps_setup')" />
+  <x-eh.plans :plans="$cards ?: $slugs" :badges="config('energyhost.vps_badges')" :setup="config('energyhost.vps_setup')" />
   <p class="fineprint center">Unmanaged VPS: you get root access and manage the server yourself. @if ($agentName)We install {{ $agentName }} once, with HTTPS and login. @endif Setup takes a minimum of 4 and a maximum of 24 hours after payment. VPS plans are not refundable.</p>
 </div></section>
 

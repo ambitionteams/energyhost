@@ -123,14 +123,31 @@ class LoginController extends Controller
             $request->session()->regenerate();
             Audit::log('admin.login', $user);
 
-            return redirect()->intended(route('admin.dashboard'));
+            return $this->staffHome($request);
         }
 
         Auth::login($user, $remember);
         $request->session()->regenerate();
         Audit::log('login', $user);
 
-        return redirect()->intended($user->isStaff() && Route::has('admin.dashboard') ? route('admin.dashboard') : route('dashboard'));
+        if ($user->isStaff() && Route::has('admin.dashboard')) {
+            return $this->staffHome($request);
+        }
+
+        return redirect()->intended(route('dashboard'));
+    }
+
+    /**
+     * Staff always land in the admin area. A remembered admin URL is kept; a remembered
+     * client-area or public URL (e.g. /dashboard) is dropped so staff never start on the client side.
+     */
+    private function staffHome(Request $request): RedirectResponse
+    {
+        $intended = (string) $request->session()->pull('url.intended', '');
+        $prefix = rtrim(url(trim((string) config('admin.path', 'admin'), '/')), '/');
+        $isAdmin = $intended !== '' && ($intended === $prefix || str_starts_with($intended, $prefix.'/') || str_starts_with($intended, $prefix.'?'));
+
+        return redirect()->to($isAdmin ? $intended : route('admin.dashboard'));
     }
 
     private function pending(Request $request): ?array

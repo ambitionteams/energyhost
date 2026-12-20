@@ -29,8 +29,10 @@ class PricingController extends Controller
         // the database for renewals but are hidden here (migration 2026_12_16_000004 deleted the unused ones).
         $catalogue = array_keys(app(\App\Services\Pricing\CatalogCompiler::class)->fromConfig()['plans']);
         $all = HostingPlan::with('prices')->orderBy('sort_order')->get();
-        $plans = $all->whereIn('slug', $catalogue)->groupBy('group');
-        $hiddenRetired = $all->whereNotIn('slug', $catalogue)->count();
+        // Catalogue plans + plans staff added here ("Add a plan", custom = true).
+        $shown = $all->filter(fn (HostingPlan $p) => $p->custom || in_array($p->slug, $catalogue, true));
+        $plans = $shown->groupBy('group');
+        $hiddenRetired = $all->count() - $shown->count();
         $currencies = Currency::orderByDesc('is_default')->orderBy('sort_order')->get();
 
         return view('admin.pricing', [
@@ -44,6 +46,7 @@ class PricingController extends Controller
             // vps = a virtual machine on a VPS node (server_package = the panel plan id, see VpsManager::packageFor).
             // Package names loaded from each panel ("Load packages" at /{admin}/servers): the plan's package becomes a select.
             'serverPackages' => Server::packagesByModule(),
+            'agents' => collect(config('energyhost.agent_list'))->mapWithKeys(fn ($a) => [$a[0] => $a[1]])->all(),
             'modules' => Server::MODULES + [\App\Services\Provisioning\Provisioner::VPS_MODULE => ['label' => 'VPS node (Virtualizor / Proxmox / SolusVM)']],
         ]);
     }
@@ -63,6 +66,7 @@ class PricingController extends Controller
             'plans.*.server_module' => ['nullable', Rule::in([...array_keys(Server::MODULES), \App\Services\Provisioning\Provisioner::VPS_MODULE])],
             'plans.*.server_package' => ['nullable', 'string', 'max:64'],
             'plans.*.resources' => ['nullable', 'string', 'max:4000'],
+            'plans.*.features' => ['nullable', 'string', 'max:4000'],
             'plans.*.prices' => ['array'],
             'plans.*.prices.*' => ['array'],
             'plans.*.prices.*.*.price' => ['nullable', 'numeric', 'min:0', 'max:9999999'],
@@ -85,7 +89,7 @@ class PricingController extends Controller
                     'server_module' => $input['server_module'] ?? null,
                     'server_package' => $input['server_package'] ?? null,
                     'resources' => $this->parseResources($input['resources'] ?? '') ?: $plan->resources,
-                ]);
+                ] + (array_key_exists('features', $input) ? ['features' => $this->lines($input['features'] ?? '')] : []));
 
                 foreach ($input['prices'] ?? [] as $code => $byCycle) {
                     foreach ((array) $byCycle as $cycle => $amounts) {
@@ -114,6 +118,69 @@ class PricingController extends Controller
         Audit::log('pricing.plans_updated', null, ['group' => $group, 'plans' => count($data['plans'])]);
 
         return redirect()->to(route('admin.pricing').'#group-'.$group)->with('status', ($this->groupName($group)).' saved. The site shows the new prices now.');
+    }
+
+    /**
+     * Add a plan to a group: name, monthly price in the default currency (monthly and yearly at the same rate, renewal the
+     * same; other currencies convert with the exchange rate until staff type their own), features and server specs.
+     * It starts on sale and appears on the group's page; edit or switch it off in the group above like any plan.
+     */
+    public function addPlan(Request $request): RedirectResponse
+    {
+        $groups = config('ambition_pricing.groups');
+        $agents = array_column(config('energyhost.agent_list'), 0);
+        $data = $request->validateWithBag('plan', [
+            'group' => ['required', Rule::in(array_keys($groups))],
+            'agent' => ['nullable', 'required_if:group,agent', Rule::in($agents)],
+            'name' => ['required', 'string', 'max:60'],
+            'tagline' => ['nullable', 'string', 'max:160'],
+            'price' => ['required', 'numeric', 'gt:0', 'max:9999999'],
+            'features' => ['nullable', 'string', 'max:4000'],
+            'resources' => ['nullable', 'string', 'max:4000'],
+            'server_module' => ['nullable', Rule::in([...array_keys(Server::MODULES), \App\Services\Provisioning\Provisioner::VPS_MODULE])],
+            'server_package' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $group = $data['group'];
+        $prefix = $group === 'agent' ? "agent-{$data['agent']}-" : "{$group}-";
+        $slug = $prefix.\Illuminate\Support\Str::slug($data['name']);
+        if ($slug === $prefix) {
+            return back()->withErrors(['name' => 'Use letters or numbers in the name.'], 'plan')->withInput();
+        }
+        if (HostingPlan::where('slug', $slug)->exists()) {
+            return back()->withErrors(['name' => "A plan called {$slug} already exists. Pick another name."], 'plan')->withInput();
+        }
+        $default = Currency::where('is_default', true)->value('code') ?? config('ambition_pricing.default_currency', 'INR');
+        $perYear = ($groups[$group]['per'] ?? 'month') === 'year';
+
+        $plan = DB::transaction(function () use ($data, $group, $slug, $default, $perYear) {
+            $plan = HostingPlan::create([
+                'group' => $group,
+                'slug' => $slug,
+                'name' => $data['name'],
+                'tagline' => $data['tagline'] ?? null,
+                'features' => $this->lines($data['features'] ?? ''),
+                'resources' => $this->parseResources($data['resources'] ?? '') ?: ($group === 'vps' || $group === 'agent' ? ['location' => 'India'] : []),
+                'default_cycle' => $perYear ? 'annually' : 'monthly',
+                'is_active' => true,
+                'custom' => true,
+                'is_featured' => false,
+                'sort_order' => (int) HostingPlan::where('group', $group)->max('sort_order') + 1,
+                'server_module' => $data['server_module'] ?? null,
+                'server_package' => $data['server_package'] ?? null,
+            ]);
+            foreach ($perYear ? ['annually'] : ['monthly', 'annually'] as $cycle) {
+                $units = BillingCycle::from($cycle)->months() / ($perYear ? 12 : 1);
+                $total = round((float) $data['price'] * $units, 2);
+                $plan->prices()->create(['currency_code' => $default, 'billing_cycle' => $cycle, 'price' => $total, 'renewal_price' => $total]);
+            }
+
+            return $plan;
+        });
+        Audit::log('pricing.plan_added', null, ['slug' => $plan->slug, 'group' => $group]);
+
+        return redirect()->to(route('admin.pricing').'#group-'.$group)
+            ->with('status', "{$plan->name} added to ".$this->groupName($group).' and on sale now. Add a server package below to automate it.');
     }
 
     public function tlds(Request $request): RedirectResponse
@@ -193,6 +260,12 @@ class PricingController extends Controller
         Audit::log('pricing.exchange_rates_updated', null, $data['rates']);
 
         return redirect()->to(route('admin.pricing').'#currencies')->with('status', 'Exchange rates saved.');
+    }
+
+    /** Non-empty trimmed lines (plan features). */
+    private function lines(string $text): array
+    {
+        return array_values(array_filter(array_map(fn ($l) => mb_substr(trim($l), 0, 200), preg_split('/\R/', $text)), fn ($l) => $l !== ''));
     }
 
     /** "cpu: 2 cores" lines -> ['cpu' => '2 cores']. */

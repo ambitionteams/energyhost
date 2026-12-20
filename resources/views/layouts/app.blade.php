@@ -8,7 +8,9 @@
     $pricing = app(\App\Services\Pricing\PricingService::class);
     $cartCount = app(\App\Services\Cart\Cart::class)->count();
     $me = auth()->user();
-    $account = $me ? route('dashboard') : route('login');
+    $isStaff = $me && auth()->user()->isStaff() && \Illuminate\Support\Facades\Route::has('admin.dashboard');
+    $account = $me ? ($isStaff ? route('admin.dashboard') : route('dashboard')) : route('login');
+    $accountLabel = $me ? ($isStaff ? 'Admin panel' : 'My account') : 'Log in';
     $brand = config('ambition.brand');
     $active = $active ?? null;
     $offer = (string) config('ambition.offer_bar.text');
@@ -69,7 +71,7 @@
       </details>
       @endif
       <a class="cart-link" href="{{ route('cart.index') }}" aria-label="Cart, {{ $cartCount }} items"><x-eh.icon name="cart" /><span class="cart-count">{{ $cartCount }}</span></a>
-      <a class="btn btn-dark" style="min-height:44px;padding:10px 20px" href="{{ $account }}">{{ $me ? 'My account' : 'Log in' }}</a>
+      <a class="btn btn-dark" style="min-height:44px;padding:10px 20px" href="{{ $account }}">{{ $accountLabel }}</a>
     </div>
   </div>
 </header>
@@ -118,7 +120,7 @@
         <p class="h">Help</p>
         <a href="{{ route('contact') }}" data-open-chat>Live chat</a>
         <a href="{{ $me ? route('dashboard.tickets.create') : route('contact') }}" data-open-tickets>Open a ticket</a>
-        <a href="{{ $account }}">My account</a>
+        <a href="{{ $account }}">{{ $me ? $accountLabel : 'My account' }}</a>
         <a href="{{ route('contact') }}">Contact</a>
         <a href="{{ route('about') }}">About us</a>
         <a href="{{ route('status') }}">Service status</a>

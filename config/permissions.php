@@ -149,6 +149,8 @@ return [
         'admin.clients.pin' => 'clients.view',
         'admin.clients.bulk' => 'clients.edit',
         'admin.clients.update' => 'clients.edit',
+        'admin.clients.create' => 'clients.edit',
+        'admin.clients.store' => 'clients.edit',
         'admin.clients.wallet' => 'wallet.topup',
 
         'admin.orders' => 'orders.view',

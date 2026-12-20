@@ -18,6 +18,7 @@
         @foreach ($groups as $key => $group)
             <li><a href="#group-{{ $key }}" class="inline-flex h-8 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-ink-strong transition-colors hover:bg-paper hover:text-cobalt">{{ $groupNames[$key]['name'] ?? ucfirst($key) }}</a></li>
         @endforeach
+        <li><a href="#add-plan" class="inline-flex h-8 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-ink-strong transition-colors hover:bg-paper hover:text-cobalt">+ Add plan</a></li>
         <li><a href="#tlds" class="inline-flex h-8 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-ink-strong transition-colors hover:bg-paper hover:text-cobalt">Domains</a></li>
         <li><a href="#currencies" class="inline-flex h-8 items-center whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-ink-strong transition-colors hover:bg-paper hover:text-cobalt">Exchange rates</a></li>
     </ul>
@@ -117,6 +118,12 @@
                     </div>
 
                     <details class="mt-4">
+                        <summary class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-cobalt"><x-lucide name="list-checks" class="size-4" />Features on the plan card ({{ count($plan->features ?? []) }})</summary>
+                        <label for="ft-{{ $plan->id }}" class="mb-2 mt-3 block text-sm font-semibold text-ink">One per line. <code>**bold**</code> works.</label>
+                        <textarea id="ft-{{ $plan->id }}" name="{{ $p }}[features]" rows="6" class="w-full rounded-lg border border-input bg-paper px-3 py-2 text-sm text-ink shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25">{{ implode("\n", $plan->features ?? []) }}</textarea>
+                    </details>
+
+                    <details class="mt-4">
                         <summary class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-cobalt"><x-lucide name="cpu" class="size-4" />Server specs ({{ count($plan->resources ?? []) }})</summary>
                         <label for="r-{{ $plan->id }}" class="mb-2 mt-3 block text-sm font-semibold text-ink">One per line, <code>key: value</code> (cpu, ram, storage, io, iops, ep, nproc, php_workers, inodes, backups, security…)</label>
                         <textarea id="r-{{ $plan->id }}" name="{{ $p }}[resources]" rows="6" class="w-full rounded-lg border border-input bg-paper px-3 py-2 font-mono text-sm text-ink shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25">{{ collect($plan->resources ?? [])->map(fn ($v, $k) => "{$k}: {$v}")->implode("\n") }}</textarea>
@@ -126,6 +133,31 @@
         </div>
     </form>
 @endforeach
+
+{{-- Add a plan: lands in its group above and on the group's public page, priced in the default currency. --}}
+<form method="POST" action="{{ route('admin.pricing.plans.add') }}" id="add-plan" class="card mt-6 scroll-mt-32 overflow-hidden" novalidate>
+    @csrf
+    <div class="border-b border-line-sky px-6 py-4">
+        <h2 class="font-display text-lg font-semibold text-ink">Add a plan</h2>
+        <p class="text-sm">It goes on sale on the product page at once, at the same monthly price on the yearly cycle and on renewal. Other currencies convert with the exchange rate until you type their prices in the group above.</p>
+    </div>
+    <div class="grid grid-cols-1 gap-5 p-6 md:grid-cols-2 lg:grid-cols-3">
+        <x-ui.field name="group" id="np-group" label="Product" type="select" bag="plan" :options="collect($groupNames)->map(fn ($g) => $g['name'])->all()" :value="old('group', 'shared')" required />
+        <x-ui.field name="agent" id="np-agent" label="AI agent (AI Agent VPS only)" type="select" bag="plan" :options="['' => '—'] + $agents" :value="old('agent')" />
+        <x-ui.field name="name" id="np-name" label="Plan name" bag="plan" placeholder="Blaze" required />
+        <x-ui.field name="price" id="np-price" :label="'Price per month ('.$defaultCurrency.', before tax)'" type="number" step="0.01" min="0" bag="plan" required />
+        <x-ui.field class="lg:col-span-2" name="tagline" id="np-tagline" label="Short line under the name" bag="plan" placeholder="For growing online stores." />
+        <x-ui.field name="features" id="np-features" label="Features (one per line)" type="textarea" rows="6" bag="plan" :placeholder="implode(PHP_EOL, ['**50 GB** NVMe storage', 'Free SSL', 'Daily backups'])" />
+        <x-ui.field name="resources" id="np-resources" label="Server specs (key: value per line)" type="textarea" rows="6" bag="plan" inputClass="font-mono" :placeholder="implode(PHP_EOL, ['cpu: 2 cores', 'ram: 4 GB', 'storage: 80 GB NVMe'])" />
+        <div class="grid content-start gap-5">
+            <x-ui.field name="server_module" id="np-module" label="Automation (server type)" type="select" bag="plan" :options="['' => 'Manual (no automation)'] + collect($modules)->map(fn ($m) => $m['label'])->all()" :value="old('server_module')" />
+            <x-ui.field name="server_package" id="np-package" label="Package / plan name on the server" bag="plan" hint="The WHM / DirectAdmin package, or the VPS panel plan id." />
+        </div>
+    </div>
+    <div class="flex justify-end border-t border-line-sky px-6 py-4">
+        <x-ui.button variant="primary" icon="plus">Add plan</x-ui.button>
+    </div>
+</form>
 
 <form method="POST" action="{{ route('admin.pricing.tlds') }}" id="tlds" class="card mt-6 scroll-mt-32 overflow-hidden" novalidate>
     @csrf

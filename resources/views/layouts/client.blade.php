@@ -103,6 +103,9 @@
                     <x-lucide name="bell" class="size-4.5" />
                     @if ($alerts->isNotEmpty())<span class="count-badge" aria-hidden="true">{{ $alerts->count() }}</span>@endif
                 </button>
+                @if ($user->isStaff() && Route::has('admin.dashboard'))
+                    <x-ui.button :href="route('admin.dashboard')" variant="outline" icon="shield" class="max-sm:size-9 max-sm:px-0"><span class="max-sm:sr-only">Admin panel</span></x-ui.button>
+                @endif
                 <x-ui.button :href="route('dashboard.order')" variant="primary" icon="plus" class="max-sm:size-9 max-sm:px-0"><span class="max-sm:sr-only">Order new service</span></x-ui.button>
             </div>
         </header>

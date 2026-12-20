@@ -137,6 +137,45 @@ class ClientController extends Controller
             ->with('status', 'Support PIN verified: this caller is '.$client->name.($client->clientLabel() ? ' ('.$client->clientLabel().')' : '').'.');
     }
 
+    public function create(): View
+    {
+        return view('admin.clients.create');
+    }
+
+    /** Staff add a client account (phone orders, migrations). The new password is shown once on the next page. */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'account_type' => ['required', \Illuminate\Validation\Rule::in(array_keys(User::ACCOUNT_TYPES))],
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:190', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9][0-9 ()-]{5,19}$/'],
+            'company' => ['nullable', 'required_if:account_type,business', 'string', 'max:120'],
+            'gstin' => ['nullable', new \App\Rules\Gstin],
+            'password' => ['nullable', 'string', 'min:8', 'regex:/[A-Za-z]/', 'regex:/[0-9]/'],
+        ], [
+            'email.unique' => 'An account with this email already exists.',
+            'company.required_if' => 'Enter the company name for a business account.',
+            'password.regex' => 'Use letters and numbers in the password.',
+            'phone.regex' => 'Enter the phone with country code, digits only, e.g. +91 98765 43210.',
+        ]);
+
+        $generated = blank($data['password'] ?? null);
+        $password = $generated ? \Illuminate\Support\Str::password(14, symbols: false) : $data['password'];
+        $user = User::create([
+            'account_type' => $data['account_type'], 'name' => $data['name'], 'email' => strtolower($data['email']),
+            'phone' => $data['phone'] ?? null, 'company' => $data['company'] ?? null,
+            'gstin' => isset($data['gstin']) ? strtoupper($data['gstin']) : null, 'password' => $password,
+        ]);
+        // Added by staff: the email is trusted, so the sign-up email code is not asked.
+        $user->forceFill(['email_verified_at' => now()])->save();
+        Audit::log('client.created', $user, ['via' => 'admin']);
+
+        return redirect()->route('admin.clients.show', $user)
+            ->with('status', "Client #{$user->client_number} added.")
+            ->with('new_client_password', $generated ? $password : null);
+    }
+
     public function show(User $user): View
     {
         $emailLogs = $user->emailLogs()->with('sentBy:id,name')->latest('id')->limit(30)->get();

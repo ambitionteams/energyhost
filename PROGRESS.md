@@ -30,7 +30,16 @@ this file tracks EnergyHost from its first commit.
    click / Escape); the footer currency switcher was removed (owner, 2026-12-20).
 9. `admin:user`: generated passwords are 16 letters/digits (no symbols to mistype), `--reset-password`, `--password`;
    admin 2FA is required by default only when APP_ENV=production; staff without 2FA see a clear banner on Security.
-10. Tests: 296 passing (`php artisan test`), `npm run build` clean.
+10. Staff always land in the admin after login (any login page; a remembered client/public URL is dropped, a remembered
+    admin URL is kept). Public header shows "Admin panel" for staff, client top bar has an "Admin panel" button.
+11. Admin > Clients > **Add client** (`admin.clients.create|store`, permission `clients.edit`): personal/business,
+    GSTIN checked, optional password (blank = 14 letters/digits, shown once on the client page), email marked verified.
+12. Pricing Manager: **Add a plan** (`admin.pricing.plans.add`): group (+ agent for AI Agent VPS), name, monthly
+    price in the default currency (monthly + yearly, renewal the same), features, specs, server module/package.
+    Saved with `hosting_plans.custom = true` (migration 2026_12_20_000002), listed with catalogue plans, sold on the
+    group's page (VPS/agent pages build their cards from the group, compare table keeps the 3 catalogue plans).
+    Each plan also has an editable **Features** list.
+13. Tests: 303 passing (`php artisan test`), `npm run build` clean (`tests/Feature/Admin/AdminWorkflowTest.php`).
 
 ## (b) Architecture notes
 

@@ -29,6 +29,13 @@
     </x-slot:actions>
 </x-ui.page-header>
 
+@if (session('new_client_password'))
+    <x-ui.alert variant="success" title="Client added" class="mb-6">
+        Share this password with the client once, by a private channel. It is not shown again:
+        <code class="price ms-1 rounded bg-white px-2 py-1 font-semibold select-all">{{ session('new_client_password') }}</code>
+    </x-ui.alert>
+@endif
+
 {{-- Full-width record tabs so multi-column tables never squeeze beside profile cards --}}
 <x-ui.tabs id="client" :tabs="$tabs" hash label="Client records">
             <x-ui.tabs.panel name="services">

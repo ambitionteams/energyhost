@@ -212,6 +212,8 @@ Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.
 
     Route::middleware('staff:support,billing')->group(function () {
         Route::get('/clients', [Admin\ClientController::class, 'index'])->name('clients');
+        Route::get('/clients/new', [Admin\ClientController::class, 'create'])->name('clients.create');
+        Route::post('/clients', [Admin\ClientController::class, 'store'])->middleware('throttle:30,1,admin.clients.store')->name('clients.store');
         Route::get('/clients/export', [Admin\ClientController::class, 'export'])->name('clients.export');
         Route::get('/clients/{user}', [Admin\ClientController::class, 'show'])->whereNumber('user')->name('clients.show');
         Route::post('/clients/{user}/emails/{emailLog}/resend', [Admin\ClientController::class, 'resendEmail'])->whereNumber(['user', 'emailLog'])->middleware('throttle:20,1,admin.clients.emails.resend')->name('clients.emails.resend');
@@ -327,6 +329,7 @@ Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.
 
     Route::middleware('staff:admin')->group(function () {
         Route::get('/pricing', [Admin\PricingController::class, 'index'])->name('pricing');
+        Route::post('/pricing/plans/add', [Admin\PricingController::class, 'addPlan'])->name('pricing.plans.add');
         Route::post('/pricing/plans/{group}', [Admin\PricingController::class, 'plans'])->name('pricing.plans');
         Route::post('/pricing/tlds', [Admin\PricingController::class, 'tlds'])->name('pricing.tlds');
         Route::post('/pricing/tlds/add', [Admin\PricingController::class, 'addTld'])->name('pricing.tlds.add');
