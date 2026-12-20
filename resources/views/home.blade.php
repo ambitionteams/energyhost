@@ -1,175 +1,164 @@
+@php
+    use App\Support\Copy;
+    $c = config('energyhost.home');
+    $pricing = app(\App\Services\Pricing\PricingService::class);
+@endphp
 @extends('layouts.app', [
-    'title' => 'Fast Web, Cloud & AI Hosting in India',
-    'description' => 'LiteSpeed NVMe Gen4 hosting from an Indian data center with Imunify360 security, free SSL, free migration, UPI payments and GST invoices.',
+    'title' => Copy::text($c['meta_title']),
+    'description' => Copy::text($c['meta_desc']),
 ])
 
-@php
-    /** @var \App\Services\Pricing\PricingService $pricing */
-    $pricing = app(\App\Services\Pricing\PricingService::class);
-    $trust = config('ambition.trust');
-    $cheapest = $pricing->cheapestPlan('shared');
-    // Product tiles: [group, Lucide icon, tile colour]. Each tile carries its own colour (CSS .tile --tile).
-    $products = [
-        ['unlimited', 'infinity', 'var(--color-cobalt)'], ['wordpress', 'layout-template', 'var(--color-indigo)'],
-        ['cloud', 'cloud', 'var(--color-cyan)'], ['agency', 'briefcase', 'var(--color-violet)'],
-        ['vps', 'server', 'var(--color-emerald-strong)'], ['vps-managed', 'server-cog', 'var(--color-amber-strong)'],
-        ['agent', 'bot', 'var(--color-rose)'], ['email', 'mail', 'var(--color-cobalt-hover)'],
-    ];
-    $tldColours = ['var(--color-cobalt)', 'var(--color-violet)', 'var(--color-emerald-strong)', 'var(--color-rose)', 'var(--color-cyan)', 'var(--color-amber-strong)'];
-    $tlds = array_slice($pricing->tlds(featuredOnly: true), 0, 6);
-@endphp
-
 @section('content')
+<x-eh.hero :hero="$c['hero']" />
 
-{{-- ============================== HERO (themes may override components/home/hero) ============================== --}}
-<x-home.hero />
+{{-- Renewal comparison --}}
+<section class="section-tight"><div class="wrap split" style="gap:20px">
+  <div class="panel" style="padding:40px;display:flex;flex-direction:column;justify-content:center">
+    <p class="eyebrow" style="align-self:flex-start">{{ $c['renewal']['eyebrow'] }}</p>
+    <h2 class="h-section" style="font-size:clamp(28px,3.4vw,40px)">{{ $c['renewal']['title'] }}</h2>
+    <p class="lead">{{ Copy::html($c['renewal']['text']) }}</p>
+  </div>
+  <div class="meter">
+    <small style="letter-spacing:.08em;text-transform:uppercase">{{ $c['renewal']['meter_label'] }}</small>
+    <div class="cols">
+      <div><p style="color:var(--muted-dark);font-size:14px;margin-bottom:14px">{{ $c['renewal']['typical']['label'] }}</p>
+        <div class="bars">
+          <div class="bar"><span style="color:var(--muted-dark)">{{ $c['renewal']['typical']['intro'] }}</span><div style="height:42px;background:#3A5248"></div><small>Yr 1</small></div>
+          <div class="bar"><span style="color:var(--red-soft)">{{ $c['renewal']['typical']['renewal'] }}</span><div style="height:144px;background:#6B4A42"></div><small>Renewal</small></div>
+        </div></div>
+      <div><p style="font-size:14px;font-weight:600;margin-bottom:14px">{{ config('ambition.brand') }} {{ $pricing->plan('shared-spark')['name'] ?? 'Spark' }}</p>
+        <div class="bars">
+          <div class="bar"><span style="color:var(--lime)"><x-price plan="shared-spark" cycle="monthly" /></span><div style="height:26px;background:var(--lime)"></div><small>Yr 1</small></div>
+          <div class="bar"><span style="color:var(--lime)"><x-price plan="shared-spark" cycle="monthly" field="renewal_per_unit" /></span><div style="height:26px;background:var(--lime)"></div><small>Renewal</small></div>
+        </div></div>
+    </div>
+    <p style="margin-top:20px"><small>{{ $c['renewal']['note'] }}</small></p>
+  </div>
+</div></section>
 
-{{-- ============================== STATS: one slim row of coloured figures ============================== --}}
-<section aria-label="{{ config('ambition.brand') }} in numbers" class="relative bg-paper">
-    <div class="mx-auto max-w-7xl px-4">
-        <div class="mt-8 grid grid-cols-2 overflow-hidden rounded-2xl border border-line-sky bg-paper shadow-[var(--shadow-card)] md:grid-cols-4 [&>*]:min-w-0">
-            @foreach ([
-                [$trust['clients'], 'Websites hosted with us', 'globe', 'var(--color-cobalt)'],
-                [config('ambition.status.uptime_30d'), 'Uptime in the last 30 days', 'activity', 'var(--color-emerald-strong)'],
-                ['24/7', 'Support in Hindi and English', 'headset', 'var(--color-violet)'],
-                ['30 days', 'Money-back guarantee', 'rotate-ccw', 'var(--color-rose)'],
-            ] as $i => [$figure, $label, $icon, $colour])
-                <div @class(['flex items-center gap-3.5 px-5 py-5', 'border-l border-line-sky' => $i % 2 === 1, 'md:border-l' => $i > 0, 'max-md:border-t' => $i > 1]) style="--tile: {{ $colour }}">
-                    <span class="tile-chip" aria-hidden="true"><x-lucide :name="$icon" class="size-5" /></span>
-                    <span class="min-w-0">
-                        <span class="block font-display text-2xl font-bold leading-tight text-ink">{{ $figure }}</span>
-                        <span class="block text-sm leading-snug text-ink-soft">{{ $label }}</span>
-                    </span>
-                </div>
-            @endforeach
+{{-- Trust strip --}}
+<section class="section-tight"><div class="wrap trust">
+  @foreach ($c['trust'] as [$small, $big])<div><small>{{ $small }}</small><b>{{ $big }}</b></div>@endforeach
+</div></section>
+
+{{-- Domain search --}}
+<section class="section-tight" id="domains"><div class="wrap"><div class="panel" style="padding:32px 40px">
+  <form class="dsearch" action="{{ route('domains.search') }}" method="get" role="search">
+    <label for="q" style="font-family:var(--display);font-weight:600;font-size:22px;margin-right:8px">Find your domain</label>
+    <input id="q" name="q" type="text" placeholder="yourbusiness" autocomplete="off" required>
+    <button class="btn btn-dark" type="submit">Search</button>
+  </form>
+  <div class="tld-chips">
+    @foreach (config('ambition.domains.hero_tlds') as $t)
+      @if ($pricing->tld($t))<span>.{{ $t }} <b><x-tld-price :tld="$t" /></b>/yr</span>@endif
+    @endforeach
+    <span style="background:none">Renewal price shown before you pay.</span>
+  </div>
+</div></div></section>
+
+{{-- Products --}}
+<section class="section" id="plans"><div class="wrap">
+  <x-eh.section-head :eyebrow="$c['products']['eyebrow']" :title="$c['products']['title']" :lead="$c['products']['lead']" />
+  <div class="grid grid-3">
+    @foreach ($c['products']['items'] as [$name, $desc, $group, $route, $strip, $dark])
+      @php $from = $pricing->cheapestPlan($group); @endphp
+      <article @class(['plan', 'featured' => $dark])>
+        <div class="strip" style="background:{{ $strip }}"></div>
+        <div class="body">
+          <h3 style="font-size:24px">{{ $name }}</h3>
+          <p class="desc" style="line-height:1.55">{{ $desc }}</p>
+          <p style="margin-top:auto;font-size:15px">Starting from</p>
+          <p class="price"><b style="font-size:44px{{ $dark ? ';color:var(--lime)' : '' }}">@if ($from)<x-price :plan="$from" cycle="monthly" />@endif</b> <span>/month</span></p>
+          <a @class(['btn btn-block', 'btn-lime' => $dark, 'btn-ghost' => ! $dark]) href="{{ route($route) }}">See plans</a>
         </div>
-    </div>
-</section>
+      </article>
+    @endforeach
+  </div>
+</div></section>
 
-{{-- ============================== PRODUCTS: small coloured tiles ============================== --}}
-<section class="bg-paper pb-16 pt-16 md:pb-20" aria-labelledby="products-title">
-    <div class="mx-auto max-w-7xl px-4">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div class="max-w-2xl">
-                <h2 id="products-title" class="text-balance text-3xl font-bold tracking-tight text-ink md:text-4xl">Everything your business needs online</h2>
-                <p class="mt-2 text-lg text-ink-soft">Hosting, servers, domains and email, on one account and one GST invoice.</p>
-            </div>
-            <x-payment-badges class="md:justify-end" />
+<x-eh.forest-band :band="$c['help_band']" />
+
+{{-- Why (dark split) --}}
+<section class="section"><div class="wrap"><div class="panel-dark split">
+  <div>
+    <h2 class="h-section" style="font-size:clamp(32px,4vw,50px);line-height:1.05;margin-top:0">{{ $c['why']['title'] }}</h2>
+    <p class="lead" style="margin:20px 0 32px;max-width:460px">{{ $c['why']['text'] }}</p>
+    <a class="btn btn-lime btn-arrow" href="{{ route('hosting.shared') }}#plans">{{ $c['why']['cta'] }}<span class="dot"><x-eh.icon name="arrow" stroke="#fff" :size="16" /></span></a>
+  </div>
+  <div class="stack">
+    @foreach ($c['why']['rows'] as [$ic, $t, $d])
+      <div class="row-tile"><span class="ic"><x-eh.icon :name="$ic" /></span><div><h3>{{ $t }}</h3><p>{{ $d }}</p></div></div>
+    @endforeach
+  </div>
+</div></div></section>
+
+{{-- Tabs --}}
+<section class="section"><div class="wrap">
+  <div class="center">
+    <p class="eyebrow">{{ $c['tabs']['eyebrow'] }}</p>
+    <h2 class="h-section" style="margin-bottom:26px">{{ $c['tabs']['title'] }}</h2>
+    <div class="tabs" role="tablist" aria-label="Topics">
+      @foreach (array_keys($c['tabs']['lists']) as $i => $label)
+        @php $id = \Illuminate\Support\Str::slug($label); @endphp
+        <button type="button" role="tab" id="tab-{{ $id }}" aria-controls="panel-{{ $id }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}" tabindex="{{ $i === 0 ? '0' : '-1' }}">{{ $label }}</button>
+      @endforeach
+    </div>
+  </div>
+  <div class="panel split" style="margin-top:32px;padding:44px 48px;align-items:center">
+    <div>
+      @foreach ($c['tabs']['lists'] as $label => $items)
+        @php $id = \Illuminate\Support\Str::slug($label); @endphp
+        <div class="tabpanel" role="tabpanel" id="panel-{{ $id }}" aria-labelledby="tab-{{ $id }}" @if (! $loop->first) hidden @endif>
+          <h3 style="font-size:30px;margin-bottom:18px">{{ $label }}</h3>
+          <ul class="checklist">@foreach ($items as $it)<li>{{ $it }}</li>@endforeach</ul>
         </div>
-        <ul class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($products as [$group, $icon, $colour])
-                @php $slug = $pricing->cheapestPlan($group); $url = $pricing->groupUrl($group); $per = ($pricing->group($group)['per'] ?? 'month') === 'year' ? '/yr' : '/mo'; @endphp
-                @if ($url)
-                    <li>
-                        <a href="{{ $url }}" class="tile tile-wash group flex h-full flex-col p-4" style="--tile: {{ $colour }}">
-                            <span class="flex items-start justify-between gap-3">
-                                <span class="tile-chip" aria-hidden="true"><x-lucide :name="$icon" class="size-5" /></span>
-                                @if ($slug)
-                                    <span class="text-right text-xs text-ink-soft">from <x-price :plan="$slug" class="block font-display text-base font-bold text-ink" />{{ $per }}</span>
-                                @endif
-                            </span>
-                            <span class="mt-3 font-display font-semibold text-ink">{{ $pricing->group($group)['name'] }}</span>
-                            <span class="mt-0.5 line-clamp-2 text-sm leading-snug text-ink-soft">{{ config("ambition.products.{$group}.menu") }}</span>
-                            <span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-cobalt">View plans<x-lucide name="arrow-right" class="size-4 transition-transform group-hover:translate-x-1" /></span>
-                        </a>
-                    </li>
-                @endif
-            @endforeach
-        </ul>
+      @endforeach
     </div>
-</section>
-
-{{-- ============================== PLANS (compact cards, coloured top strips) ============================== --}}
-<x-product.plans group="shared" title="Choose your hosting plan" compact
-    intro="Every plan includes free SSL, free migration and a 30-day money-back guarantee. Longer terms cost less per month." />
-
-{{-- ============================== DOMAINS: coloured TLD cards on a soft violet wash ============================== --}}
-<section class="relative overflow-hidden border-b border-line-sky bg-linear-to-br from-indigo-tint via-paper to-cyan-tint py-16 md:py-20" aria-labelledby="tld-title">
-    <div class="relative mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1fr_1.5fr] lg:items-center [&>*]:min-w-0">
-        <div>
-            <span class="inline-flex items-center gap-2 rounded-full bg-paper px-3 py-1 text-sm font-semibold text-violet shadow-xs ring-1 ring-violet/15"><x-lucide name="sparkles" class="size-4" />Domains</span>
-            <h2 id="tld-title" class="mt-4 text-balance text-3xl font-bold tracking-tight text-ink md:text-4xl">Your name on the internet, at a fair price</h2>
-            <p class="mt-3 text-lg text-ink-soft">Register a new domain or move the one you have. Free DNS management and the lock on, from day one.</p>
-            <div class="mt-6 flex flex-wrap gap-3">
-                <x-ui.button variant="primary" :href="route('domains.index')" icon="search">Search domains</x-ui.button>
-                <x-ui.button variant="outline" :href="route('domains.transfer')" icon="arrow-right-left">Transfer a domain</x-ui.button>
-            </div>
-        </div>
-        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            @foreach ($tlds as $i => $tld)
-                <li>
-                    <a href="{{ route('domains.index') }}#pricing" class="tile group block p-4" style="--tile: {{ $tldColours[$i % count($tldColours)] }}">
-                        <span aria-hidden="true" class="absolute inset-x-0 top-0 h-1 bg-(--tile)"></span>
-                        <span class="block font-display text-2xl font-bold text-(--tile)">.{{ $tld['tld'] }}</span>
-                        <span class="mt-2 block text-sm text-ink-soft"><x-tld-price :tld="$tld['tld']" class="font-display text-lg font-bold text-ink" />/yr</span>
-                        <span class="mt-1 block text-xs text-ink-soft">Renews at <x-tld-price :tld="$tld['tld']" action="renew" class="font-semibold text-ink-strong" /></span>
-                    </a>
-                </li>
-            @endforeach
-        </ul>
+    <div class="status-list">
+      @foreach ($c['tabs']['status'] as [$k, $v, $lime])<div>{{ $k }} <span @class(['pill', 'lime' => $lime])>{{ $v }}</span></div>@endforeach
     </div>
-</section>
+  </div>
+</div></section>
 
-{{-- ============================== PERFORMANCE: interactive speed model + checklist ============================== --}}
-<section class="bg-paper py-16 md:py-20" aria-labelledby="perf-title">
-    <div class="mx-auto max-w-7xl px-4">
-        <x-section-heading id="perf-title" title="Built for speed, not just a low price" intro="Most budget hosts save money on the parts you can't see. These are the parts we spend on." />
-        <div class="mt-10 grid gap-8 lg:grid-cols-[1fr_1.1fr] lg:items-start [&>*]:min-w-0">
-            <x-art.speed-visualizer class="w-full" />
-            <ul class="grid gap-3 sm:grid-cols-2">
-                @foreach ([
-                    ['Web server', 'zap', 'LiteSpeed Enterprise with LSCache', 'Apache', 'var(--color-amber-strong)'],
-                    ['Storage', 'hard-drive', 'NVMe Gen4 SSD in RAID-10', 'SATA SSD', 'var(--color-cobalt)'],
-                    ['Server location', 'map-pin', 'India', 'Often the US or Europe', 'var(--color-rose)'],
-                    ['Account isolation', 'boxes', 'CloudLinux limits per account', 'One busy site slows all', 'var(--color-violet)'],
-                    ['Malware protection', 'shield-check', 'Imunify360, real-time scanning', 'Paid add-on', 'var(--color-emerald-strong)'],
-                    ['Backups', 'archive-restore', 'JetBackup, self-service restore', 'Weekly, or paid', 'var(--color-cyan)'],
-                    ['Payments', 'badge-indian-rupee', 'UPI, RuPay, net banking, GST invoice', 'International cards only', 'var(--color-indigo)'],
-                    ['Support', 'headset', 'Engineers in India, Hindi and English', 'Outsourced chat', 'var(--color-cobalt-hover)'],
-                ] as [$row, $icon, $us, $them, $colour])
-                    <li class="tile flex gap-3 p-4" style="--tile: {{ $colour }}">
-                        <span class="tile-chip size-9" aria-hidden="true"><x-lucide :name="$icon" class="size-4.5" /></span>
-                        <span class="min-w-0">
-                            <span class="block text-xs font-medium text-ink-soft">{{ $row }}</span>
-                            <span class="mt-0.5 block text-sm font-semibold leading-snug text-ink">{{ $us }}</span>
-                            <span class="mt-1 block text-xs text-ink-soft"><span class="sr-only">Typical budget host: </span><span aria-hidden="true">Others: </span><s class="decoration-ink-soft/40">{{ $them }}</s></span>
-                        </span>
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-    </div>
-</section>
+{{-- AI agents teaser --}}
+<section class="section"><div class="wrap"><div class="panel-forest">
+  <p class="eyebrow eyebrow-dark">{{ $c['agents']['eyebrow'] }}</p>
+  <h2 class="h-section" style="font-size:clamp(32px,4.4vw,54px);line-height:1.05;max-width:820px">{{ $c['agents']['title'] }}</h2>
+  <p class="lead" style="max-width:700px;margin-bottom:40px">{{ $c['agents']['text'] }}</p>
+  <div class="grid grid-3">
+    @foreach (config('energyhost.agent_list') as [$key, $n, $kind, $text, $ic])
+      @php $agentFrom = $pricing->plan('agent-'.$key.'-volt') ? 'agent-'.$key.'-volt' : 'vps-volt'; @endphp
+      <a href="{{ route('hosting.agent.'.$key) }}" style="text-decoration:none;color:var(--ink);background:#fff;border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:10px">
+        <span class="icon-box"><x-eh.icon :name="$ic" :size="24" /></span>
+        <b style="font-family:var(--display);font-size:24px;font-weight:600">{{ $n }}</b>
+        <span class="muted">{{ $kind }} · from <x-price :plan="$agentFrom" cycle="monthly" />/mo</span>
+        <span style="font-weight:600;margin-top:6px">View plans →</span>
+      </a>
+    @endforeach
+  </div>
+  <p style="margin-top:22px;font-size:13px;color:#9FB8AD">{{ $c['agents']['note'] }}</p>
+</div></div></section>
 
-{{-- ============================== CONTROL PANEL & MIGRATION (tabs) ============================== --}}
-<section class="border-y border-line-sky bg-cloud py-16 md:py-20" aria-labelledby="showcase-title">
-    <div class="mx-auto max-w-7xl px-4">
-        <x-section-heading id="showcase-title" align="center" title="Launch in minutes. Move for free." intro="The tools you already know, a free move from your current host, and engineers on call when you need them." />
-        <x-art.panel-showcase class="mt-10" />
-        <p class="mt-8 text-center text-sm text-ink-soft">
-            Want every limit side by side? <a href="{{ route('hosting.shared') }}#compare" class="font-semibold text-cobalt hover:underline">Compare all premium plans</a>
-        </p>
-    </div>
-</section>
+{{-- What people build --}}
+<section class="section"><div class="wrap">
+  <h2 class="h-section center" style="margin-bottom:28px">{{ $c['build']['title'] }}</h2>
+  <div class="grid grid-3">
+    @foreach ($c['build']['cards'] as [$ic, $t, $d])
+      <div class="card"><span class="icon-box"><x-eh.icon :name="$ic" :size="24" /></span><h3>{{ $t }}</h3><p>{{ $d }}</p></div>
+    @endforeach
+  </div>
+</div></section>
 
-<x-reviews :title="'Businesses across India run on '.config('ambition.brand')" />
+{{-- Payments --}}
+<section class="section"><div class="wrap"><div class="panel band" style="padding:36px 44px">
+  <div>
+    <h2 style="font-size:30px">{{ $c['payments'][0] }}</h2>
+    <p class="lead" style="margin-top:10px">{{ $c['payments'][1] }}</p>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    @foreach ($c['payments'][2] as $m)<span class="pill" style="background:var(--bg);color:var(--ink);padding:12px 20px">{{ $m }}</span>@endforeach
+  </div>
+</div></div></section>
 
-{{-- ============================== FAQ ============================== --}}
-<section class="bg-paper py-16 md:py-20" aria-labelledby="home-faq-title">
-    <div class="mx-auto grid max-w-7xl gap-10 px-4 lg:grid-cols-[1fr_1.6fr] lg:gap-14 [&>*]:min-w-0">
-        <div class="lg:sticky lg:top-28 lg:self-start">
-            <x-section-heading id="home-faq-title" title="Questions before you switch?" intro="Can't find your answer here? Our team replies within a few hours." />
-            <div class="mt-6 flex flex-wrap gap-3">
-                <x-ui.button :href="route('contact')" variant="outline" icon="message-circle">Contact us</x-ui.button>
-                <x-ui.button :href="route('sales')" variant="secondary" icon="phone">Talk to sales</x-ui.button>
-            </div>
-        </div>
-        <x-faq :items="config('ambition.home_faq')" />
-    </div>
-</section>
-
-{{-- ============================== CTA (moving gradient) ============================== --}}
-<x-cta-band copy="home" animated primary-href="#plans" :secondary-href="route('sales')">
-    Shared hosting from <x-price :plan="$cheapest" />/mo, with free migration from your current host.
-</x-cta-band>
+<x-eh.faq :title="$c['faq_title']" :items="$c['faq']" />
 @endsection

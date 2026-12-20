@@ -41,7 +41,7 @@ function cycleFor(el) {
     return el.closest('[data-cycle-scope]')?.dataset.cycle;
 }
 
-function render(root = document) {
+export function render(root = document) {
     const code = currentCurrency();
 
     root.querySelectorAll('[data-amounts]').forEach((el) => {
@@ -84,7 +84,7 @@ export function setCurrency(code) {
     if (document.querySelector('[data-reload-on-currency]')) window.location.reload();
 }
 
-function setCycle(scope, cycle) {
+export function setCycle(scope, cycle) {
     scope.dataset.cycle = cycle;
     scope.querySelectorAll('input[name="cycle"]:not([data-cycle-option])').forEach((i) => { i.value = cycle; });
     render(scope);

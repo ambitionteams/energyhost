@@ -29,7 +29,7 @@ return [
 
     // Announcement bar above the header. Empty text = no bar.
     'offer_bar' => [
-        'text' => env('AMBITION_OFFER_BAR', 'Launch offer: Spark at :spark/mo for life, for our first 1,000 customers.'),
+        'text' => env('AMBITION_OFFER_BAR', 'Launch offer: Spark at {price:shared-spark}/mo for life, for our first 1,000 customers.'),
         'cta' => 'Claim Spark',
     ],
 

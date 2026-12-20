@@ -1,23 +1,36 @@
-@extends('layouts.document', [
-    'title' => 'About '.config('ambition.brand'),
-    'intro' => 'We run fast, secure hosting from India for businesses that want a host they can actually talk to.',
-    'cta' => 'about',
-    'description' => config('ambition.brand').' is an Indian web hosting company serving 5,000+ websites from an Indian data center.',
-])
+@php
+    $c = config('energyhost.about');
+    $brand = config('ambition.brand');
+@endphp
+@extends('layouts.app', ['title' => 'About '.$brand, 'description' => \App\Support\Copy::text($c['meta_desc'])])
 
-@section('document')
-<h2>Why we started</h2>
-<p>Too many Indian businesses host their websites on servers on the other side of the world, pay in dollars, and wait days for support in a different time zone. We built {{ config('ambition.brand') }} to fix that: servers in India, prices in rupees, GST invoices, and engineers who answer.</p>
+@section('content')
+<section class="section-tight"><div class="wrap"><div class="panel-forest" style="padding:64px 48px">
+  <p class="eyebrow eyebrow-dark">{{ $c['eyebrow'] }}</p>
+  <h1 style="font-size:clamp(36px,5vw,58px);line-height:1.05;margin:18px 0 14px;max-width:860px">{{ $c['title'] }}</h1>
+  <p class="lead" style="color:var(--muted-dark);max-width:700px">{{ \App\Support\Copy::text($c['lead']) }}</p>
+</div></div></section>
 
-<h2>What we believe</h2>
-<ul>
-    <li><strong>Speed is a feature.</strong> Every plan runs on LiteSpeed and NVMe storage, because a fast site sells more.</li>
-    <li><strong>Security is included, not upsold.</strong> Imunify360 protection and free SSL come with every hosting plan.</li>
-    <li><strong>Prices should be honest.</strong> Renewal prices are shown next to the first-term price on every plan.</li>
-    <li><strong>Support is people.</strong> Our support team is in India and works in your time zone.</li>
-</ul>
+<section class="section"><div class="wrap">
+  <x-eh.section-head eyebrow="What we stand for" title="Four promises, kept every month" />
+  <div class="grid grid-2" style="margin-top:24px">
+    @foreach ($c['values'] as [$ic, $t, $d])
+      <div class="card"><span class="icon-box"><x-eh.icon :name="$ic" :size="24" /></span><h3>{{ $t }}</h3><p>{{ $d }}</p></div>
+    @endforeach
+  </div>
+</div></section>
 
-<h2>Today</h2>
-<p>More than {{ config('ambition.trust.clients') }} clients run websites, stores, apps and AI workloads on {{ config('ambition.brand') }}, from first-time bloggers to agencies managing hundreds of sites.</p>
-<p>Want to work with us or have a question? <a href="{{ route('contact') }}">Get in touch</a>.</p>
+<section class="section"><div class="wrap"><div class="panel split" style="align-items:center">
+  <div>
+    <p class="eyebrow">The company</p>
+    <h2 class="h-section">Who you are buying from</h2>
+    <p class="lead">{{ strtr($c['company'], [':legal' => config('ambition.legal_name'), ':address' => config('ambition.address'), ':gstin' => config('ambition.gstin')]) }}</p>
+  </div>
+  <div class="status-list">
+    <div>Billing <span class="pill lime">Monthly or yearly</span></div>
+    <div>Invoices <span class="pill">GST invoice</span></div>
+    <div>Support <span class="pill">Day and night</span></div>
+    <div>Languages <span class="pill">{{ config('ambition.contact.languages') }}</span></div>
+  </div>
+</div></div></section>
 @endsection

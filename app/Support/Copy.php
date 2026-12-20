@@ -36,19 +36,13 @@ class Copy
     public static function html(?string $copy): HtmlString
     {
         $pricing = app(PricingService::class);
-        $parts = preg_split(self::TOKEN, (string) $copy, -1, PREG_SPLIT_DELIM_CAPTURE);
-        $out = '';
-        // preg_split with 3 capture groups yields: text, kind, key, suffix, text, ...
-        for ($i = 0; $i < count($parts); $i += 4) {
-            $out .= e(self::brand($parts[$i]));
-            if (! isset($parts[$i + 1])) {
-                break;
-            }
-            [$value, $amounts] = self::resolve($pricing, [null, $parts[$i + 1], $parts[$i + 2], $parts[$i + 3] ?? null]);
-            $out .= '<span class="price" data-amounts=\''.e(json_encode($amounts)).'\'>'.e($pricing->format($value)).'</span>';
-        }
 
-        return new HtmlString($out);
+        // Escape first (tokens contain no HTML characters), then swap each token for a live price element.
+        return new HtmlString(preg_replace_callback(self::TOKEN, function (array $m) use ($pricing) {
+            [$value, $amounts] = self::resolve($pricing, $m);
+
+            return '<span class="price" data-amounts=\''.e(json_encode($amounts)).'\'>'.e($pricing->format($value)).'</span>';
+        }, e(self::brand((string) $copy))));
     }
 
     /** "**10 GB** NVMe storage" -> "<b>10 GB</b> NVMe storage" (escaped first). */

@@ -25,21 +25,15 @@ use Illuminate\Support\Facades\Route;
 // Home
 Route::view('/', 'home')->name('home');
 
-// Hosting products: one dedicated page each. Group → route mapping lives in config/ambition_pricing.php.
-Route::view('/hosting/unlimited', 'hosting.unlimited')->name('hosting.unlimited');
-Route::view('/hosting/shared', 'hosting.shared')->name('hosting.shared');            // "Premium Hosting"
-Route::view('/hosting/cloud', 'hosting.cloud')->name('hosting.cloud');
-Route::view('/hosting/wordpress', 'hosting.wordpress')->name('hosting.wordpress');
-Route::view('/hosting/vps', 'hosting.vps')->name('hosting.vps');            // 39 self-managed VPS plans (#plans) + managed tab (#managed)
-Route::view('/hosting/managed-vps', 'hosting.managed-vps')->name('hosting.managed-vps');
-// AI Hosting is retired (owner, 2026-12-12): the old URL 301s to the AI Agent VPS page.
-Route::get('/ai-hosting', fn () => redirect()->route('hosting.agent', [], 301))->name('legacy.ai-hosting');
-Route::view('/agent-hosting', 'hosting.agent-vps')->name('hosting.agent');
-Route::view('/hosting/agency', 'hosting.agency')->name('hosting.agency'); // Agency hosting (owner, 2026-12-10; was retired, now sold again)   // AI Agent VPS (live URL kept: ambitionhost.in/agent-hosting)
-Route::view('/email', 'products.email')->name('email');
-Route::view('/email/google-workspace', 'products.workspace')->name('email.workspace');
-Route::view('/offers', 'pages.offers')->name('offers');
-Route::view('/sales', 'pages.sales')->name('sales');
+// Hosting products: one page each. Group -> route mapping lives in config/ambition_pricing.php (groups.*.route).
+// Page copy lives in config/energyhost.php; every price on them comes from PricingService.
+Route::view('/shared-hosting', 'hosting.shared')->name('hosting.shared');
+Route::view('/cloud-hosting', 'hosting.cloud')->name('hosting.cloud');
+Route::view('/vps-hosting', 'hosting.vps-page', ['page' => 'vps'])->name('hosting.vps');
+Route::view('/ai-agents', 'hosting.agents')->name('hosting.agent');
+Route::view('/n8n-hosting', 'hosting.vps-page', ['page' => 'n8n'])->name('hosting.agent.n8n');
+Route::view('/hermes-hosting', 'hosting.vps-page', ['page' => 'hermes'])->name('hosting.agent.hermes');
+Route::view('/openclaw-hosting', 'hosting.vps-page', ['page' => 'openclaw'])->name('hosting.agent.openclaw');
 
 // Old Phase 2 URLs → permanent redirects to the new pages (keeps shared links and search rankings).
 foreach (config('ambition_pricing.groups') as $group => $meta) {
@@ -56,6 +50,7 @@ foreach (config('ambition.live_redirects') as $i => [$path, $route, $anchor]) {
 
 // Domains (native availability + transfers, no WHMCS)
 Route::get('/domains', [DomainController::class, 'index'])->name('domains.index');
+Route::get('/domains/search', [DomainController::class, 'search'])->middleware('throttle:30,1,domains.search')->name('domains.search');
 Route::view('/domains/transfer', 'pages.domain-transfer')->name('domains.transfer');
 Route::get('/domains/check', [DomainController::class, 'check'])->middleware('throttle:30,1,domains.check')->name('domains.check');
 
@@ -64,10 +59,10 @@ Route::view('/about', 'pages.about')->name('about');
 Route::get('/contact', [ContactController::class, 'show'])->name('contact');
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1,contact.store')->name('contact.store');
 Route::view('/status', 'pages.status')->name('status');
-Route::view('/terms', 'legal.terms')->name('legal.terms');
-Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
-Route::view('/refund-policy', 'legal.refund')->name('legal.refund');
-Route::view('/acceptable-use', 'legal.aup')->name('legal.aup');
+Route::view('/terms', 'legal.page', ['doc' => 'terms'])->name('legal.terms');
+Route::view('/privacy', 'legal.page', ['doc' => 'privacy'])->name('legal.privacy');
+Route::view('/refund-policy', 'legal.page', ['doc' => 'refund'])->name('legal.refund');
+Route::view('/acceptable-use', 'legal.page', ['doc' => 'aup'])->name('legal.aup');
 
 // SEO
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');

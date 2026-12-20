@@ -144,6 +144,12 @@ class CartController extends Controller
             return response()->json(['message' => $message, 'count' => $this->cart->count(), 'cart_url' => route('cart.index')]);
         }
 
+        // Domain search sends people back to their results ("In cart"), like the original EnergyHost search.
+        $back = (string) $request->input('back', '');
+        if ($back !== '' && str_starts_with($back, '/') && ! str_starts_with($back, '//')) {
+            return redirect()->to($back)->with('status', $message);
+        }
+
         return redirect()->route('cart.index')->with('status', $message);
     }
 
