@@ -28,7 +28,7 @@ class CurrencyTest extends BillingTestCase
 
         $this->get('/')->assertOk()
             ->assertSee('data-currency-option="EUR"', false)
-            ->assertSee('aria-label="Euro (EUR)"', false);
+            ->assertSee('€ EUR<small>Euro</small>', false)->assertDontSee('class="footer-cur"', false);
     }
 
     public function test_first_visit_currency_is_inr_in_india_and_usd_elsewhere_never_eur(): void

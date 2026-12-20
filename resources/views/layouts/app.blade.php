@@ -59,11 +59,14 @@
     </nav>
     <div class="header-actions">
       @if (count($currencies) > 1)
-      <div class="eh-cur" role="radiogroup" aria-label="Currency">
-        @foreach ($currencies as $code => $c)
-          <a href="{{ route('currency.switch', $code) }}" role="radio" data-currency-option="{{ $code }}" aria-checked="{{ $code === $current ? 'true' : 'false' }}" tabindex="{{ $code === $current ? '0' : '-1' }}" aria-label="{{ $c['name'] }} ({{ $code }})" title="Show prices in {{ $c['name'] }}">{{ $c['symbol'] }} {{ $code }}</a>
-        @endforeach
-      </div>
+      <details class="eh-cur" data-currency-menu>
+        <summary aria-label="Currency: {{ $currencies[$current]['name'] ?? $current }}"><span data-currency-label>{{ $currencies[$current]['symbol'] ?? '' }} {{ $current }}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="eh-cur-menu" role="menu" aria-label="Show prices in">
+          @foreach ($currencies as $code => $c)
+            <a href="{{ route('currency.switch', $code) }}" role="menuitemradio" data-currency-option="{{ $code }}" aria-checked="{{ $code === $current ? 'true' : 'false' }}" data-symbol="{{ $c['symbol'] }}">{{ $c['symbol'] }} {{ $code }}<small>{{ $c['name'] }}</small></a>
+          @endforeach
+        </div>
+      </details>
       @endif
       <a class="cart-link" href="{{ route('cart.index') }}" aria-label="Cart, {{ $cartCount }} items"><x-eh.icon name="cart" /><span class="cart-count">{{ $cartCount }}</span></a>
       <a class="btn btn-dark" style="min-height:44px;padding:10px 20px" href="{{ $account }}">{{ $me ? 'My account' : 'Log in' }}</a>
@@ -134,16 +137,6 @@
     @foreach (config('energyhost.footer.pay_chips') as $chip)<span class="pchip">{{ $chip }}</span>@endforeach
     <span class="lbl lbl-r">{{ config('energyhost.footer.pay_note') }}</span>
   </div>
-  @if (count($currencies) > 1)
-  <div class="wrap footer-pay" aria-label="Currency">
-    <span class="lbl">Show prices in</span>
-    <span class="footer-cur" role="radiogroup" aria-label="Currency">
-      @foreach ($currencies as $code => $c)
-        <a href="{{ route('currency.switch', $code) }}" role="radio" data-currency-option="{{ $code }}" aria-checked="{{ $code === $current ? 'true' : 'false' }}" tabindex="{{ $code === $current ? '0' : '-1' }}">{{ $c['symbol'] }} {{ $code }}</a>
-      @endforeach
-    </span>
-  </div>
-  @endif
   <div class="wrap footer-bottom">
     <span>© {{ date('Y') }} {{ $brand }} · {{ config('energyhost.footer.made_in') }}@if (config('ambition.legal_name')) · {{ config('ambition.legal_name') }}@endif @if (config('ambition.gstin')) · GSTIN {{ config('ambition.gstin') }}@endif</span>
     <span>{{ config('energyhost.footer.price_note') }}</span>

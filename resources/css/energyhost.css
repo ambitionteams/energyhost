@@ -12,12 +12,15 @@
 @import '@fontsource/noto-sans-devanagari/devanagari-500.css';
 
 /* Currency switcher in the header (same pill look as .lang-btn) */
-.eh-cur{display:inline-flex;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
-.eh-cur a{padding:6px 10px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;color:var(--ink);min-height:32px;display:inline-flex;align-items:center}
-.eh-cur a[aria-checked="true"]{background:var(--ink);color:#fff}
-.footer-cur{display:inline-flex;gap:8px;flex-wrap:wrap}
-.footer-cur a{border:1px solid var(--forest-line);border-radius:999px;padding:5px 12px;color:#D9E3DE;text-decoration:none;font-size:13px}
-.footer-cur a[aria-checked="true"]{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.eh-cur{position:relative}
+.eh-cur summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;user-select:none}
+.eh-cur summary::-webkit-details-marker{display:none}
+.eh-cur[open] summary svg{transform:rotate(180deg)}
+.eh-cur-menu{position:absolute;left:0;top:calc(100% + 8px);z-index:60;min-width:190px;background:#fff;border:1px solid var(--line);border-radius:var(--radius-sm);box-shadow:0 18px 40px -18px rgba(15,26,22,.35);padding:6px}
+.eh-cur-menu a{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600}
+.eh-cur-menu a small{font-weight:400;color:var(--muted);font-size:12px}
+.eh-cur-menu a:hover{background:var(--bg)}
+.eh-cur-menu a[aria-checked="true"]{background:var(--lime-soft)}
 
 /* Long-form text pages (legal, about) */
 .prose{max-width:780px;color:#3D4642;font-size:17px;line-height:1.7}

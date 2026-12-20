@@ -66,6 +66,7 @@ export function render(root = document) {
         const on = el.dataset.currencyOption === code;
         el.setAttribute('aria-checked', String(on));
         el.tabIndex = on ? 0 : -1; // roving tabindex: Tab lands on the active option, arrows move
+        if (on) root.querySelectorAll('[data-currency-label]').forEach((label) => { label.textContent = `${el.dataset.symbol ?? ''} ${code}`.trim(); });
     });
 }
 
@@ -111,14 +112,24 @@ export function initCurrency() {
         if (!option) return;
         e.preventDefault();
         setCurrency(option.dataset.currencyOption);
+        option.closest('details')?.removeAttribute('open');
+    });
+
+    // A currency dropdown closes on an outside click or Escape.
+    document.addEventListener('click', (e) => {
+        document.querySelectorAll('details[data-currency-menu][open]').forEach((d) => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('details[data-currency-menu][open]').forEach((d) => { d.removeAttribute('open'); d.querySelector('summary')?.focus(); });
     });
 
     // Arrow keys move between options in a role="radiogroup" switcher.
     document.addEventListener('keydown', (e) => {
         const option = e.target.closest('[data-currency-option]');
-        if (!option || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+        if (!option || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
         const options = [...option.parentElement.querySelectorAll('[data-currency-option]')];
-        const next = options[(options.indexOf(option) + (e.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length];
+        const next = options[(options.indexOf(option) + (['ArrowRight', 'ArrowDown'].includes(e.key) ? 1 : -1) + options.length) % options.length];
         next.focus();
         setCurrency(next.dataset.currencyOption);
     });

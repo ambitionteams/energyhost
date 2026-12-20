@@ -26,7 +26,9 @@ this file tracks EnergyHost from its first commit.
 7. **Live chat "Urja"** (original `ehc-*` widget): answers from the site FAQs with live prices, optional
    OpenAI-compatible AI (`CHAT_AI_KEY`), escalates refunds / legal / unknown questions to a real ticket (signed-in
    client) or a contact inquiry (guest). Tickets tab lists the client's tickets and opens new ones.
-8. Tests: 293 passing (`php artisan test`), `npm run build` clean.
+8. Header currency switcher is a dropdown (`<details data-currency-menu>`, works without JS, closes on outside
+   click / Escape); the footer currency switcher was removed (owner, 2026-12-20).
+9. Tests: 293 passing (`php artisan test`), `npm run build` clean.
 
 ## (b) Architecture notes
 
