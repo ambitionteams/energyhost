@@ -1,6 +1,6 @@
 # EnergyHost — Progress
 
-Updated 2026-12-20. The backend history before this repository lives in the git history of its source project;
+Updated 2026-12-24. The backend history before this repository lives in the git history of its source project;
 this file tracks EnergyHost from its first commit.
 
 ## (a) Done
@@ -58,6 +58,11 @@ this file tracks EnergyHost from its first commit.
     (`admin.clients.details`); a renewal marked done before the queue runs is not queued again; security headers,
     trusted hosts, email change needs password + code, password change signs out other devices, drafts hidden from
     clients, test payment only on unpaid invoices and off by default; composer audit clean. Tests: 307 passing.
+19. Pre-launch review: never-paid new orders with a promo code are now cancelled like the others, and the order itself closes
+    too (`ProcessOverdue` + `OrderManager::cancel`); a paid upgrade replaces an open renewal invoice with one at the new
+    price (`BillingService::repriceOpenRenewal`, skipped when "Pay all" has just paid it); CI runs on pushes to `main`;
+    Composer packages updated for security advisories. Migrations + seed checked on MariaDB 10.4.
+    Tests: 310 passing (`tests/Feature/Billing/OverdueAndUpgradeTest.php`).
 
 ## (b) Architecture notes
 
@@ -71,6 +76,7 @@ this file tracks EnergyHost from its first commit.
 ## (c) Next steps
 
 1. Owner: set production `.env` (APP_URL, mail, Razorpay/Stripe keys, `AMBITION_*` brand values, `ADMIN_PATH`,
-   optional `CHAT_AI_KEY`), run `php artisan migrate --seed`, `php artisan admin:user`, and the cron.
+   optional `CHAT_AI_KEY`), upload `public/build` (not in git), run `php artisan migrate --seed --force` (seed on the first
+   deploy only: it resets catalogue prices), `php artisan admin:user`, `php artisan optimize`, and the cron.
 2. Add real servers / registrars / VPS nodes in the admin and map plans to packages (`server_module`, `server_package`).
 3. Optional: admin screen to read chat transcripts and rate answers (`chat_threads`, `chat_messages` are stored).

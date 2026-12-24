@@ -501,9 +501,29 @@ class BillingService
                 'plan_slug' => $meta['to_plan'],
                 'pending_plan_slug' => null,
                 'recurring_amount' => $meta['new_recurring'],
-            ]),
+            ]) && $this->repriceOpenRenewal($s),
             default => null,
         };
+    }
+
+    /**
+     * After a paid upgrade, a renewal invoice already raised at the old plan's price is replaced by one at the new price.
+     * Left alone when a "Pay all" payment has just paid for it: that money was taken at the invoiced amount.
+     */
+    private function repriceOpenRenewal(Service $service): void
+    {
+        $open = $service->openInvoice('renew_service');
+        if (! $open || $open->items()->count() !== 1) {
+            return;
+        }
+        $beingPaid = Invoice::where('user_id', $open->user_id)->where('type', 'mass_pay')->where('status', 'paid')
+            ->whereHas('items', fn ($q) => $q->where('kind', 'invoice_payment')->where('meta->invoice_id', $open->id))->exists();
+        if ($beingPaid) {
+            return;
+        }
+        $open->update(['status' => 'cancelled']);
+        $this->cancelMassPaysIncluding($open);
+        $this->renewService($service);
     }
 
     private function remainingFraction(Service $service): float

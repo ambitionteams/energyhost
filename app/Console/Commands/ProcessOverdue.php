@@ -8,6 +8,7 @@ use App\Models\Domain;
 use App\Models\Invoice;
 use App\Models\Service;
 use App\Services\Notify\OverdueAlerts;
+use App\Services\Orders\OrderManager;
 use App\Services\Provisioning\Provisioner;
 use App\Support\Audit;
 use Illuminate\Console\Command;
@@ -35,9 +36,9 @@ class ProcessOverdue extends Command
 
     protected $description = 'Suspend, terminate and cancel for unpaid invoices; alert staff; expire lapsed domains';
 
-    public function handle(Provisioner $provisioner, OverdueAlerts $alerts): int
+    public function handle(Provisioner $provisioner, OverdueAlerts $alerts, OrderManager $orders): int
     {
-        return $this->withHeartbeat(function () use ($provisioner, $alerts) {
+        return $this->withHeartbeat(function () use ($provisioner, $alerts, $orders) {
             $dry = (bool) $this->option('dry-run');
             $cfg = config('billing.automation');
             $suspendAfter = max(0, (int) $cfg['suspend_after_days']);
@@ -48,13 +49,19 @@ class ProcessOverdue extends Command
             foreach ($overdue->lazyById(200) as $invoice) {
                 $days = (int) $invoice->due_at->copy()->startOfDay()->diffInDays(today());
 
-                if ($invoice->items->every(fn ($i) => in_array($i->kind, ['new_service', 'new_domain'], true))) {
+                // A promo code adds a "discount" line to a new order's invoice; it is still a new order.
+                $lines = $invoice->items->where('kind', '!=', 'discount');
+                if ($lines->isNotEmpty() && $lines->every(fn ($i) => in_array($i->kind, ['new_service', 'new_domain'], true))) {
                     if ($days >= 1 && ! $dry && $this->notifyClient($invoice, false)) {
                         $n['reminded']++;
                     }
                     if ($days >= $cfg['cancel_unpaid_new_after_days']) {
                         $n['cancelled']++;
                         if (! $dry) {
+                            // Closes the order too, and any open "Pay all" that includes this invoice.
+                            if ($invoice->order?->status === 'pending') {
+                                $orders->cancel($invoice->order);
+                            }
                             $invoice->update(['status' => 'cancelled']);
                             Service::whereIn('id', $invoice->items->where('kind', 'new_service')->pluck('service_id'))->where('status', 'pending')->update(['status' => 'cancelled']);
                             Domain::whereIn('id', $invoice->items->where('kind', 'new_domain')->pluck('domain_id'))->where('status', 'pending')->update(['status' => 'cancelled']);
