@@ -1,6 +1,6 @@
 # EnergyHost — Progress
 
-Updated 2026-12-24. The backend history before this repository lives in the git history of its source project;
+Updated 2026-12-25. The backend history before this repository lives in the git history of its source project;
 this file tracks EnergyHost from its first commit.
 
 ## (a) Done
@@ -63,6 +63,14 @@ this file tracks EnergyHost from its first commit.
     price (`BillingService::repriceOpenRenewal`, skipped when "Pay all" has just paid it); CI runs on pushes to `main`;
     Composer packages updated for security advisories. Migrations + seed checked on MariaDB 10.4.
     Tests: 310 passing (`tests/Feature/Billing/OverdueAndUpgradeTest.php`).
+20. The site is live at https://energyhost.in (cPanel). Admin + client area restyled to the website: staff login on the public
+    layout, forest sidebar with lime active pill, flat white cards, pill buttons (`resources/css/app.css`, `components/ui/*`).
+21. **Domain prices in INR only** (`/admin/pricing#tlds`): USD / EUR are shown converted and follow the exchange rate.
+22. **Domain mapping** (`/admin/domains/mapping`, `Admin\DomainMappingController`, migration 2026_12_25_000001): client + registrar
+    account confirmed by the registrar API, many accounts per registrar, live nameserver check (`domains:check-ns`), nameserver
+    changes through the API for staff and for the client of a mapped domain.
+23. **Login as client** also in the client list; password, support PIN, 2FA, EPP and VPS password are locked meanwhile
+    (`BlockWhileImpersonating`). Tests: 315 passing. The migration was run on SQLite only, not on MySQL yet.
 
 ## (b) Architecture notes
 
@@ -80,3 +88,7 @@ this file tracks EnergyHost from its first commit.
    deploy only: it resets catalogue prices), `php artisan admin:user`, `php artisan optimize`, and the cron.
 2. Add real servers / registrars / VPS nodes in the admin and map plans to packages (`server_module`, `server_package`).
 3. Optional: admin screen to read chat transcripts and rate answers (`chat_threads`, `chat_messages` are stored).
+4. Exists in AmbitionHost, not here yet (owner to pick): SMTP + email-code settings in the admin, payment history (transactions),
+   service details edit (server, username, plan), staff profile, welcome email, buying mode + registrar per extension, client
+   nameserver requests, domain delete / rename, order risk score, daily renewal digest on Telegram, service transfers between
+   clients, win-back offer, domain search source, Titan / Google email plans, SSH server panel, BIND DNS driver, AI access (MCP).

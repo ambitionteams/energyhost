@@ -32,7 +32,7 @@
     @include('layouts.partials.head', ['title' => $title ?? 'Client area', 'noindex' => true])
     <script>try { if (localStorage.getItem('ah_sidebar') === 'collapsed') document.documentElement.setAttribute('data-sidebar-collapsed', ''); } catch (e) {}</script>
 </head>
-<body class="portal-glow min-h-screen bg-cloud font-sans text-ink-soft print:bg-paper">
+<body class="min-h-screen bg-cloud font-sans text-ink-soft print:bg-paper">
 @if (session(\App\Http\Controllers\Admin\ImpersonationController::KEY))
     {{-- Staff viewing this account through "Login as client" --}}
     <div role="status" class="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 bg-ink px-4 py-2 text-sm text-white print:hidden">
@@ -46,9 +46,9 @@
     <div data-sidebar-overlay class="sb-overlay print:hidden" aria-hidden="true"></div>
     <aside id="client-sidebar" data-sidebar aria-label="Client area navigation" class="sb print:hidden">
         <div class="sb-head">
-            <a href="{{ route('home') }}" class="sb-hide min-w-0 flex-1 px-1.5" aria-label="{{ config('ambition.brand') }} home"><x-logo /></a>
-            <a href="{{ route('dashboard') }}" class="hidden size-9 place-items-center rounded-lg bg-cobalt-tint text-cobalt [[data-sidebar-collapsed]_&]:lg:grid" aria-label="Dashboard overview"><x-lucide name="layout-dashboard" class="size-4.5" /></a>
-            <button type="button" data-sidebar-close class="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-cloud hover:text-ink lg:hidden" aria-label="Close menu"><x-lucide name="x" class="size-4.5" /></button>
+            <a href="{{ route('home') }}" class="sb-hide min-w-0 flex-1 px-1.5" aria-label="{{ config('ambition.brand') }} home"><x-logo class="[&_.font-display]:text-cloud!" /></a>
+            <a href="{{ route('dashboard') }}" class="hidden place-items-center [[data-sidebar-collapsed]_&]:lg:grid" aria-label="Dashboard overview"><x-eh.logo /></a>
+            <button type="button" data-sidebar-close class="grid size-8 place-items-center rounded-md text-mist hover:bg-forest-2 hover:text-paper lg:hidden" aria-label="Close menu"><x-lucide name="x" class="size-4.5" /></button>
         </div>
         <nav aria-label="Client area" class="sb-nav">
             <p class="sb-group">My account</p>
@@ -71,9 +71,9 @@
             <div class="flex items-center gap-2.5 rounded-lg px-1.5 py-1.5" title="{{ $user->name }}">
                 <x-ui.avatar :name="$user->name" variant="soft" size="sm" class="size-8" />
                 <span class="sb-text grid leading-tight">
-                    <span class="truncate text-sm font-semibold text-ink">{{ $user->name }}</span>
-                    <span class="truncate text-xs">{{ $user->email }}</span>
-                    @if ($user->clientLabel())<span class="truncate text-xs">{{ $user->clientLabel() }}</span>@endif
+                    <span class="truncate text-sm font-semibold text-cloud">{{ $user->name }}</span>
+                    <span class="truncate text-xs text-mist">{{ $user->email }}</span>
+                    @if ($user->clientLabel())<span class="truncate text-xs text-mist">{{ $user->clientLabel() }}</span>@endif
                 </span>
             </div>
             <form method="POST" action="{{ route('logout') }}">@csrf<button class="sb-link w-full" title="Log out"><x-lucide name="log-out" /><span class="sb-text text-left">Log out</span></button></form>
@@ -92,7 +92,7 @@
                 <x-lucide name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
                 <input id="global-search" type="search" name="q" value="{{ request()->routeIs('dashboard.search') ? request('q') : '' }}" maxlength="80"
                        placeholder="Search services, domains, invoices, tickets" autocomplete="off" data-command-search
-                       class="h-9.5 w-full rounded-lg border border-input bg-ice/60 pl-9 pr-12 text-sm text-ink shadow-xs transition-[color,box-shadow,border-color,background-color] placeholder:text-ink-soft/80 hover:bg-paper focus-visible:border-ring focus-visible:bg-paper focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25">
+                       class="h-9.5 w-full rounded-full border border-input bg-ice pl-9 pr-12 text-sm text-ink shadow-xs transition-[color,box-shadow,border-color,background-color] placeholder:text-ink-soft/80 hover:bg-paper focus-visible:border-ring focus-visible:bg-paper focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25">
                 <x-ui.kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 max-lg:hidden">/</x-ui.kbd>
             </form>
 

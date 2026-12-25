@@ -44,7 +44,7 @@ class DomainController extends Controller
 
         return view('dashboard.domains.show', [
             'domain' => $domain,
-            'canChangeNameservers' => DomainOperations::clientsCanChangeNameservers(),
+            'canChangeNameservers' => $this->ops->clientCanChangeNameservers($domain),
             'openInvoice' => $domain->openInvoice(),
             'defaultNameservers' => $domain->expectedNameservers(),
             'records' => $domain->dnsRecords()->get(),
@@ -58,7 +58,7 @@ class DomainController extends Controller
     {
         $this->own($domain);
         abort_unless($domain->status === 'active', 404);
-        if (! DomainOperations::clientsCanChangeNameservers()) {
+        if (! $this->ops->clientCanChangeNameservers($domain)) {
             Audit::log('domain.nameservers_refused', $domain);
 
             return redirect()->to(route('dashboard.domains.show', $domain).'#h-ns')->with('error',
@@ -79,7 +79,7 @@ class DomainController extends Controller
         if (! $ok) {
             return back()->withInput()->with('error', $message);
         }
-        $domain->update(['nameservers' => $ns]);
+        $domain->forceFill(['nameservers' => $ns, 'ns_checked_at' => null])->save(); // checked first by the next domains:check-ns
 
         return back()->with('status', $this->ops->hasApi($domain)
             ? 'Nameservers updated at the registry. DNS can take up to 24 hours to update worldwide.'

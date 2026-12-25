@@ -45,7 +45,7 @@
 
 {{-- ============================== PAY ALL ============================== --}}
 @if ($kpi['unpaid'])
-    <section aria-labelledby="h-pay-all" class="mt-4 flex flex-col gap-4 rounded-xl border border-cobalt/20 bg-paper p-5 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
+    <section aria-labelledby="h-pay-all" class="mt-4 flex flex-col gap-4 rounded-[var(--radius-card)] border border-line-sky bg-paper p-5 sm:flex-row sm:items-center">
         <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-cobalt-tint text-cobalt"><x-lucide name="zap" class="size-5" /></span>
         <div class="min-w-0 flex-1">
             <h2 id="h-pay-all" class="font-display text-base font-semibold text-ink">
@@ -73,10 +73,10 @@
     <h2 id="h-quick" class="font-display text-lg font-semibold text-ink">Quick actions</h2>
     <ul class="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         @foreach ($quick as [$url, $label, $help, $icon])
-            <li class="feature-tile tile min-w-0">
-                <a href="{{ $url }}" class="tile-wash group flex h-full flex-col gap-2 p-4">
-                    <span class="tile-chip size-8" aria-hidden="true"><x-lucide :name="$icon" class="size-4" /></span>
-                    <span class="text-sm font-semibold text-ink group-hover:text-cobalt">{{ $label }}</span>
+            <li class="min-w-0">
+                <a href="{{ $url }}" class="group flex h-full flex-col gap-2 rounded-[var(--radius-card)] border border-line-sky bg-paper p-5 transition-colors hover:border-ink">
+                    <span class="mb-1 grid size-10 place-items-center rounded-xl bg-lime text-ink" aria-hidden="true"><x-lucide :name="$icon" class="size-5" /></span>
+                    <span class="text-sm font-semibold text-ink">{{ $label }}</span>
                     <span class="text-xs text-ink-soft">{{ $help }}</span>
                 </a>
             </li>

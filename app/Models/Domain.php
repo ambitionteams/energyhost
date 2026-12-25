@@ -16,6 +16,7 @@ class Domain extends Model
         'dns_provider_id', 'dns_zone_id', 'dns_nameservers', 'dns_synced_at', 'dns_error',
         'pending_action', 'pending_years', 'pending_since', 'manual_task', 'manual_task_at',
         'epp_requested_at', 'epp_request_count', 'epp_sent_at', 'epp_ticket_id',
+        'mapped_at', 'mapped_by',
     ];
 
     protected $hidden = ['epp_code'];
@@ -29,6 +30,9 @@ class Domain extends Model
         'epp_code' => 'encrypted',
         'registered_at' => 'datetime',
         'expires_at' => 'datetime',
+        'mapped_at' => 'datetime',
+        'ns_live' => 'array',
+        'ns_checked_at' => 'datetime',
         'dns_nameservers' => 'array',
         'dns_synced_at' => 'datetime',
         'pending_years' => 'integer',

@@ -10,7 +10,7 @@
     </x-ui.table>
 --}}
 @props(['empty' => false, 'emptyTitle' => 'Nothing here yet', 'emptyText' => null, 'emptyIcon' => 'inbox', 'sticky' => false, 'maxHeight' => null, 'flush' => false, 'caption' => null, 'label' => null])
-<div data-slot="table" @if ($maxHeight) style="max-height: {{ $maxHeight }}" @endif {{ $attributes->class(['relative w-full overflow-x-auto', 'overflow-y-auto' => $maxHeight, 'rounded-xl border border-line-sky bg-paper shadow-[var(--shadow-card)]' => ! $flush]) }} @if ($label) role="region" aria-label="{{ $label }}" tabindex="0" @endif>
+<div data-slot="table" @if ($maxHeight) style="max-height: {{ $maxHeight }}" @endif {{ $attributes->class(['relative w-full overflow-x-auto', 'overflow-y-auto' => $maxHeight, 'rounded-[var(--radius-card)] border border-line-sky bg-paper' => ! $flush]) }} @if ($label) role="region" aria-label="{{ $label }}" tabindex="0" @endif>
     <table class="ui-table" @if ($sticky) data-sticky @endif>
         @if ($caption)<caption>{{ $caption }}</caption>@endif
         @isset($head)<thead><tr>{{ $head }}</tr></thead>@endisset

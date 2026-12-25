@@ -1,6 +1,6 @@
 {{--
     Button (shadcn/ui button). Renders <a> when `href` is given, otherwise <button> (type defaults to "submit", like HTML).
-    variant: default (solid cobalt) | primary (cobalt→indigo CTA gradient) | secondary (cobalt tint) | outline | ghost | destructive | link
+    variant: default (ink, .btn-dark) | primary (lime, .btn-lime: the main action) | secondary (soft lime) | outline | ghost | destructive | link
     size:    sm | default | lg | icon | icon-sm
     icon / icon-right: Lucide names. loading: shows a spinner, sets aria-busy and disables the button.
     Any button inside a form also turns busy on submit (ui-kit.js), so double posts are avoided.
@@ -9,15 +9,15 @@
 --}}
 @props(['variant' => 'default', 'size' => 'default', 'href' => null, 'type' => 'submit', 'icon' => null, 'iconRight' => null, 'loading' => false, 'disabled' => false])
 @php
-    $base = 'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold transition-[color,background-color,border-color,box-shadow,transform,--tw-gradient-from,--tw-gradient-to] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0';
+    $base = 'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:shrink-0';
     $variants = [
-        'default' => 'bg-cobalt text-paper shadow-xs hover:bg-cobalt-hover',
-        'primary' => 'bg-linear-to-r from-cobalt to-indigo text-paper shadow-[0_8px_20px_-10px_rgb(37_99_235/0.6)] hover:from-cobalt-hover hover:to-indigo-hover',
+        'default' => 'bg-ink text-paper hover:bg-ink-strong',
+        'primary' => 'bg-lime text-ink hover:bg-lime-hover',
         'secondary' => 'bg-cobalt-tint text-cobalt hover:bg-line-sky',
-        'outline' => 'border border-line-strong bg-paper text-ink shadow-xs hover:border-cobalt/60 hover:bg-cobalt-tint/50 hover:text-cobalt',
+        'outline' => 'border border-line-strong bg-paper text-ink hover:border-ink hover:bg-cloud',
         'ghost' => 'text-ink-strong hover:bg-cloud hover:text-cobalt',
-        'destructive' => 'bg-danger text-paper shadow-xs hover:bg-danger/90',
-        'destructive-outline' => 'border border-danger/30 bg-paper text-danger shadow-xs hover:bg-danger-tint',
+        'destructive' => 'bg-danger text-paper hover:bg-danger/90',
+        'destructive-outline' => 'border border-danger/30 bg-paper text-danger hover:bg-danger-tint',
         'link' => 'h-auto px-0 text-cobalt underline-offset-4 hover:underline',
     ];
     $sizes = [

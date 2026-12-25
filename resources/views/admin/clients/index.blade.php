@@ -1,6 +1,9 @@
 @extends('layouts.admin', ['title' => 'Clients'])
 
-@php $canEdit = auth()->user()->hasPermission('clients.edit'); @endphp
+@php
+    $canEdit = auth()->user()->hasPermission('clients.edit');
+    $canLoginAs = auth()->user()->hasPermission('clients.login_as');
+@endphp
 
 @section('admin')
 <x-ui.page-header title="Clients" description="Every account: clients and staff. Search by name, email, company, domain, client number or support PIN.">
@@ -106,7 +109,14 @@
             <td class="num">{{ $client->services_count }}</td>
             <td class="num">{{ $client->domains_count }}</td>
             <td class="whitespace-nowrap"><span class="inline-flex flex-wrap items-center gap-1.5"><x-status :status="$client->status" />@if ($client->role !== 'client')<x-ui.badge variant="info" dot>{{ $client->staffRoleName() }}</x-ui.badge>@endif</span></td>
-            <td class="text-right whitespace-nowrap"><x-ui.button variant="outline" size="sm" :href="route('admin.clients.show', $client)">Open<span class="sr-only"> {{ $client->name }}</span></x-ui.button></td>
+            <td class="whitespace-nowrap">
+                <div class="flex items-center justify-end gap-2">
+                    @if ($canLoginAs && $client->role === 'client' && $client->status !== 'closed')
+                        <form method="POST" action="{{ route('admin.clients.impersonate', $client) }}">@csrf<x-ui.button variant="soft" size="sm" icon="log-in">Login as client<span class="sr-only"> {{ $client->name }}</span></x-ui.button></form>
+                    @endif
+                    <x-ui.button variant="outline" size="sm" :href="route('admin.clients.show', $client)">Open<span class="sr-only"> {{ $client->name }}</span></x-ui.button>
+                </div>
+            </td>
         </tr>
     @endforeach
 </x-ui.table>

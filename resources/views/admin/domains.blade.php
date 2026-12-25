@@ -59,7 +59,7 @@
                 <option value="">All registrars</option>
                 <option value="none" @selected(request('registrar') === 'none')>Manual (none)</option>
                 @foreach ($registrars as $r)
-                    <option value="{{ $r->id }}" @selected((string) request('registrar') === (string) $r->id)>{{ $r->label() }}</option>
+                    <option value="{{ $r->id }}" @selected((string) request('registrar') === (string) $r->id)>{{ $r->accountLabel() }}</option>
                 @endforeach
             </x-ui.select>
         </div>
@@ -173,7 +173,7 @@
                                 <x-ui.select id="reg-q-{{ $domain->id }}" name="registrar_id" size="sm">
                                     <option value="">Not listed</option>
                                     @foreach ($registrars as $registrar)
-                                        <option value="{{ $registrar->id }}" @selected($registrar->id === $domain->registrar_id || (! $domain->registrar_id && $registrar->is_default))>{{ $registrar->label() }}</option>
+                                        <option value="{{ $registrar->id }}" @selected($registrar->id === $domain->registrar_id || (! $domain->registrar_id && $registrar->is_default))>{{ $registrar->accountLabel() }}</option>
                                     @endforeach
                                 </x-ui.select>
                             </div>
@@ -246,7 +246,7 @@
                     @if ($domain->user->client_number) · #{{ $domain->user->client_number }}@endif
                 </span>
             </td>
-            <td class="whitespace-nowrap text-sm">{{ $domain->registrar?->label() ?? 'Manual (none)' }}</td>
+            <td class="whitespace-nowrap text-sm">{{ $domain->registrar?->accountLabel() ?? 'Manual (none)' }}</td>
             <td class="whitespace-nowrap">
                 <span @class(['font-semibold', 'text-danger' => $expiredDate, 'text-amber-strong' => $expiringSoon, 'text-ink' => ! $expiredDate && ! $expiringSoon])>
                     {{ $domain->expires_at?->format('j M Y') ?? '—' }}

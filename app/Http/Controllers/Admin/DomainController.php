@@ -98,6 +98,9 @@ class DomainController extends Controller
             }
         }
 
+        if ((int) $data['registrar_id'] !== (int) $domain->registrar_id) {
+            $domain->mapped_at = null; // another registrar: map it again at Domain mapping
+        }
         $domain->forceFill([
             'registrar_id' => $data['registrar_id'] ?: null,
             'status' => $data['status'],
@@ -301,6 +304,8 @@ class DomainController extends Controller
             ->when($request->query('registrar'), function ($query, $reg) {
                 $reg === 'none' ? $query->whereNull('registrar_id') : $query->where('registrar_id', (int) $reg);
             })
+            ->when($request->query('mapped') === '1', fn ($query) => $query->whereNotNull('mapped_at')->whereNotNull('registrar_id'))
+            ->when($request->query('mapped') === '0', fn ($query) => $query->where(fn ($w) => $w->whereNull('mapped_at')->orWhereNull('registrar_id')))
             ->when($request->filled('auto_renew'), fn ($query) => $query->where('auto_renew', $request->query('auto_renew') === '1'))
             ->when($request->query('expiring'), function ($query, $exp) {
                 match ($exp) {

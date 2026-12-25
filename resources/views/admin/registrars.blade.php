@@ -8,6 +8,25 @@
     Nameservers, DNS, lock and EPP codes go through the API; a registrar without an API raises a task for staff instead.
 </x-ui.alert>
 
+@if ($extraAccounts->isNotEmpty())
+<x-ui.card as="section" class="mb-6" :padding="false" aria-labelledby="h-extra-accounts">
+    <x-ui.card.header border>
+        <x-ui.card.title id="h-extra-accounts">More registrar accounts</x-ui.card.title>
+        <x-ui.card.description>Added from <a href="{{ route('admin.domains.mapping') }}" class="font-semibold text-cobalt hover:underline">Domain mapping</a>, where their API details are edited. The cards below edit the first account of each registrar.</x-ui.card.description>
+    </x-ui.card.header>
+    <x-ui.table label="More registrar accounts">
+        <x-slot:head><th scope="col">Account</th><th scope="col">Status</th><th scope="col" class="num">Domains</th></x-slot:head>
+        @foreach ($extraAccounts as $account)
+            <tr>
+                <td class="font-semibold text-ink">{{ $account->accountLabel() }}@if ($account->sandbox) <x-ui.badge variant="muted">Sandbox</x-ui.badge>@endif</td>
+                <td>@if ($account->is_active)<x-ui.badge variant="success" dot>On</x-ui.badge>@else<x-ui.badge variant="muted">Off</x-ui.badge>@endif</td>
+                <td class="num">{{ number_format($account->domains_count) }}</td>
+            </tr>
+        @endforeach
+    </x-ui.table>
+</x-ui.card>
+@endif
+
 <nav aria-label="Registrars" class="mb-6 flex flex-wrap gap-2">
     @foreach ($registrars as $module => $registrar)
         <a href="#reg-{{ $module }}" class="inline-flex h-8 items-center gap-2 rounded-full border border-line-strong bg-paper px-3 text-sm font-semibold text-ink-strong transition-colors hover:border-cobalt hover:text-cobalt">

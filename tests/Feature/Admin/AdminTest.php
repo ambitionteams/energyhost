@@ -152,6 +152,30 @@ class AdminTest extends BillingTestCase
         $this->assertTrue(AuditLog::where('action', 'pricing.plans_updated')->exists());
     }
 
+    public function test_domain_prices_are_typed_in_inr_and_other_currencies_follow_the_rate(): void
+    {
+        $tld = DomainTld::where('tld', 'in')->first();
+        $tld->prices()->updateOrCreate(['currency_code' => 'USD'], ['register' => 50, 'renew' => 50, 'transfer' => 50]); // an old hand-set price
+        $this->actingAs($this->staff());
+
+        $this->get(route('admin.pricing'))->assertOk()
+            ->assertSee('name="tlds['.$tld->id.'][prices][INR][register]"', false)
+            ->assertDontSee('name="tlds['.$tld->id.'][prices][USD][register]"', false)
+            ->assertDontSee('name="tlds['.$tld->id.'][prices][EUR][register]"', false);
+
+        $this->post(route('admin.pricing.tlds'), ['tlds' => [$tld->id => ['is_active' => '1', 'prices' => [
+            'INR' => ['register' => '1000', 'renew' => '2000', 'transfer' => ''], 'USD' => ['register' => '1', 'renew' => '1', 'transfer' => '1'],
+        ]]]])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertSame(['INR'], $tld->prices()->pluck('currency_code')->all());
+        $pricing = app(PricingService::class);
+        foreach (['USD', 'EUR'] as $code) {
+            $rate = (float) \App\Models\Currency::where('code', $code)->value('exchange_rate');
+            $this->assertEqualsWithDelta(1000 * $rate, $pricing->tldPrice('in', 'register', $code), 0.006);
+            $this->assertEqualsWithDelta(2000 * $rate, $pricing->tldPrice('in', 'renew', $code), 0.006);
+        }
+    }
+
     public function test_server_and_registrar_credentials_are_encrypted_and_write_only(): void
     {
         $admin = $this->staff();

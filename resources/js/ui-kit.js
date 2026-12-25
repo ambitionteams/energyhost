@@ -170,7 +170,17 @@ function initCommandSearch() {
     });
 }
 
+/** Domain mapping: choosing a registrar account in [data-reg-select] shows that account's API form ([data-reg-panel="id"]). */
+function initRegistrarPanels() {
+    document.querySelectorAll("[data-reg-select]").forEach((select) => {
+        const show = () => document.querySelectorAll("[data-reg-panel]").forEach((p) => { p.hidden = p.dataset.regPanel !== select.value; });
+        select.addEventListener("change", show);
+        show();
+    });
+}
+
 export function initUiKit() {
+    initRegistrarPanels();
     initDialogs();
     initMenus();
     initTooltips();

@@ -21,7 +21,8 @@
             ['admin.clients', 'Clients', 'users', 'admin.clients*', ['clients.view'], null],
             ['admin.orders', 'Orders', 'shopping-cart', 'admin.orders*', ['orders.view'], 'orders'],
             ['admin.services', 'Services', 'server', 'admin.services*', ['services.view'], null],
-            ['admin.domains', 'Domains', 'globe', 'admin.domains*', ['domains.view'], null],
+            ['admin.domains', 'Domains', 'globe', ['admin.domains', 'admin.domains.show', 'admin.domains.action', 'admin.domains.epp'], ['domains.view'], null],
+            ['admin.domains.mapping', 'Domain mapping', 'link-2', 'admin.domains.mapping*', ['domains.view'], null],
             ['admin.dns', 'DNS manager', 'network', 'admin.dns*', ['dns.view'], null],
             ['admin.invoices', 'Invoices', 'receipt-indian-rupee', 'admin.invoices*', ['invoices.view'], 'overdue'],
             ['admin.quotes', 'Quotes', 'file-text', 'admin.quotes*', ['quotes.view'], null],
@@ -59,7 +60,7 @@
     @include('layouts.partials.head', ['title' => ($title ?? 'Admin').' · Admin', 'noindex' => true])
     <script>try { if (localStorage.getItem('ah_sidebar') === 'collapsed') document.documentElement.setAttribute('data-sidebar-collapsed', ''); } catch (e) {}</script>
 </head>
-<body class="adm min-h-screen bg-cloud font-sans text-ink-soft lg:grid lg:grid-cols-[var(--sb-w)_minmax(0,1fr)] lg:bg-[linear-gradient(90deg,var(--color-paper)_calc(var(--sb-w)-1px),var(--color-line-sky)_calc(var(--sb-w)-1px),var(--color-line-sky)_var(--sb-w),transparent_var(--sb-w))]">
+<body class="adm min-h-screen bg-cloud font-sans text-ink-soft lg:grid lg:grid-cols-[var(--sb-w)_minmax(0,1fr)] lg:bg-[linear-gradient(90deg,var(--color-forest)_var(--sb-w),transparent_var(--sb-w))]">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-md focus:bg-cobalt focus:px-4 focus:py-2 focus:text-paper">Skip to content</a>
 
     {{-- ============================== SIDEBAR (icon rail on lg, sheet below lg) ============================== --}}
@@ -68,16 +69,16 @@
     <aside id="admin-sidebar" data-sidebar aria-label="Admin navigation" class="sb lg:sticky lg:top-0 lg:h-dvh lg:w-auto lg:self-start">
         <div class="sb-head">
             <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 hover:bg-sidebar-accent" aria-label="Admin overview">
-                <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-linear-to-br from-cobalt to-indigo text-paper"><x-lucide name="layout-dashboard" class="size-4" /></span>
+                <span class="shrink-0"><x-eh.logo /></span>
                 <span class="sb-text grid leading-tight">
-                    <span class="truncate text-sm font-semibold text-ink">{{ config('ambition.brand') }}</span>
-                    <span class="truncate text-xs text-ink-soft">Admin · {{ $roleLabel }}</span>
+                    <span class="truncate font-display text-lg font-bold tracking-tight">{{ config('ambition.brand') }}</span>
+                    <span class="truncate text-xs text-mist">Admin · {{ $roleLabel }}</span>
                 </span>
             </a>
-            <button type="button" data-sidebar-close class="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-cloud hover:text-ink lg:hidden" aria-label="Close menu"><x-lucide name="x" class="size-4.5" /></button>
+            <button type="button" data-sidebar-close class="grid size-8 place-items-center rounded-md text-mist hover:bg-forest-2 hover:text-paper lg:hidden" aria-label="Close menu"><x-lucide name="x" class="size-4.5" /></button>
         </div>
 
-        <nav class="sb-nav min-h-0 overscroll-contain [&_.sb-link]:h-8 [scrollbar-width:thin] [scrollbar-color:var(--color-line-strong)_transparent]" aria-label="Admin">
+        <nav class="sb-nav min-h-0 overscroll-contain [&_.sb-link]:h-8 [scrollbar-width:thin] [scrollbar-color:var(--color-forest-line)_transparent]" aria-label="Admin">
             @foreach ($groups as $heading => $items)
                 @if ($heading)<p class="sb-group">{{ $heading }}</p>@endif
                 <ul class="grid gap-0.5">
@@ -97,7 +98,7 @@
 
         <div class="sb-foot grid shrink-0 gap-1">
             <div class="sb-hide flex items-center gap-2 px-2.5 py-1.5 text-sm">
-                @if ($alerts->isEmpty())<span class="status-dot" aria-hidden="true"></span><span class="font-semibold text-ink-strong">All clear</span>@else<span class="size-2.5 rounded-full bg-amber" aria-hidden="true"></span><button type="button" popovertarget="admin-notifications" class="font-semibold text-amber-strong hover:underline">{{ $alerts->count() }} {{ $alerts->count() === 1 ? 'item needs' : 'items need' }} attention</button>@endif
+                @if ($alerts->isEmpty())<span class="status-dot" aria-hidden="true"></span><span class="font-semibold text-cloud">All clear</span>@else<span class="size-2.5 rounded-full bg-amber" aria-hidden="true"></span><button type="button" popovertarget="admin-notifications" class="font-semibold text-amber hover:underline">{{ $alerts->count() }} {{ $alerts->count() === 1 ? 'item needs' : 'items need' }} attention</button>@endif
             </div>
             <a href="{{ route('home') }}" target="_blank" rel="noopener" class="sb-link" title="View website"><x-lucide name="external-link" /><span class="sb-text">View website</span></a>
             <button type="button" data-sidebar-toggle aria-controls="admin-sidebar" class="sb-link max-lg:hidden" title="Collapse or expand the sidebar"><x-lucide name="panel-left" /><span class="sb-text">Collapse sidebar</span></button>
@@ -119,7 +120,7 @@
                     <x-lucide name="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
                     <input id="admin-search" type="search" name="q" value="{{ request()->routeIs('admin.clients') ? request('q') : '' }}" maxlength="80" autocomplete="off"
                            placeholder="Search clients: name, email, domain, client #" data-admin-search data-command-search
-                           class="h-9.5 w-full rounded-lg border border-input bg-ice/60 pl-9 pr-12 text-sm text-ink shadow-xs transition-[color,box-shadow,border-color,background-color] placeholder:text-ink-soft/80 hover:bg-paper focus-visible:border-ring focus-visible:bg-paper focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25">
+                           class="h-9.5 w-full rounded-full border border-input bg-ice pl-9 pr-12 text-sm text-ink shadow-xs transition-[color,box-shadow,border-color,background-color] placeholder:text-ink-soft/80 hover:bg-paper focus-visible:border-ring focus-visible:bg-paper focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/25">
                     <x-ui.kbd class="absolute right-2.5 top-1/2 -translate-y-1/2 max-lg:hidden">/</x-ui.kbd>
                 </form>
             @endif
@@ -180,7 +181,7 @@
             </form>
         </div>
 
-        <main id="main" class="portal-glow min-h-[calc(100vh-4rem)] overflow-x-clip px-4 py-7 lg:px-6 xl:px-8">
+        <main id="main" class="min-h-[calc(100vh-4rem)] overflow-x-clip px-4 py-7 lg:px-6 xl:px-8">
             <div class="adm-enter mx-auto max-w-[90rem]">
                 @yield('admin')
             </div>

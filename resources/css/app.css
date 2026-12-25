@@ -56,6 +56,15 @@
     --color-cyan-tint: #e8f7f1;
     --color-amber-tint-deep: #fbe7c8;
 
+    /* EnergyHost signature colours (same values as --lime, --forest, … in public/assets/css/style.css) */
+    --color-lime: #d5f26b;            /* main action (ink text), active menu item, icon boxes */
+    --color-lime-hover: #c9e75a;
+    --color-forest: #0e2a22;          /* sidebar */
+    --color-forest-2: #17382e;        /* sidebar hover */
+    --color-forest-line: #24443a;
+    --color-mist: #b9cbc3;            /* text on forest (9:1) */
+    --color-mint: #8fd9b6;
+
     /* Status & savings */
     --color-emerald: #2e7d5b;         /* icons, borders, "Most popular" border */
     --color-emerald-strong: #1f5c43;  /* small text on light, solid badge with white text (5.5:1) */
@@ -67,8 +76,8 @@
     --color-danger: #b91c1c;
     --color-danger-tint: #fef2f2;
 
-    /* Radius scale (shadcn/ui: --radius 0.625rem; sm/md/lg/xl derive from it). rounded-lg = controls, rounded-xl = cards. */
-    --radius: 0.625rem;
+    /* Radius scale (shadcn/ui: --radius 0.625rem; sm/md/lg/xl derive from it). rounded-lg = inputs, rounded-full = buttons, 24px = cards (--radius-card). */
+    --radius: 0.75rem;                /* 12px inputs, as on the site */
     --radius-xs: 0.25rem;
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
@@ -76,20 +85,21 @@
     --radius-xl: calc(var(--radius) + 4px);
     --radius-2xl: calc(var(--radius) + 8px);
     --radius-control: var(--radius);
-    --radius-panel: calc(var(--radius) + 6px);
+    --radius-panel: 1.5rem;
+    --radius-card: 1.5rem;
 
     /* Quiet elevation for controls (shadcn shadow-xs / shadow-sm), tinted slate, never black. */
     --shadow-xs: 0 1px 2px 0 rgb(15 26 22 / 0.05);
     --shadow-sm: 0 1px 3px 0 rgb(15 26 22 / 0.06), 0 1px 2px -1px rgb(15 26 22 / 0.06);
     --shadow-popover: 0 1px 2px rgb(15 26 22 / 0.05), 0 12px 32px -12px rgb(31 92 67 / 0.22);
 
-    --shadow-card: 0 1px 2px rgb(15 26 22 / 0.04), 0 20px 40px -15px rgb(31 92 67 / 0.12);
+    --shadow-card: 0 0 #0000;         /* the site's cards are flat white on the grey-green canvas */
     --shadow-lift: 0 2px 4px rgb(15 26 22 / 0.04), 0 28px 56px -18px rgb(31 92 67 / 0.24);
     --shadow-mock: 0 1px 2px rgb(15 26 22 / 0.05), 0 32px 64px -28px rgb(31 92 67 / 0.30);
 }
 
 /*
-| shadcn/ui semantic aliases mapped onto the Daylight & Cobalt palette (UI kit: resources/views/components/ui, docs/UI-KIT.md).
+| shadcn/ui semantic aliases mapped onto the EnergyHost palette (UI kit: resources/views/components/ui, docs/UI-KIT.md).
 | bg-background, text-foreground, bg-muted, text-muted-foreground, border-border, border-input, ring-ring, bg-primary, …
 | They are aliases only: change a brand colour above and the kit follows. Light only; there is no .dark variant.
 */
@@ -117,9 +127,9 @@
     --color-border: var(--color-line);
     --color-input: var(--color-line-strong);
     --color-ring: var(--color-cobalt);
-    --color-sidebar: var(--color-paper);
-    --color-sidebar-accent: var(--color-cloud);
-    --color-sidebar-border: var(--color-line-sky);
+    --color-sidebar: var(--color-forest);
+    --color-sidebar-accent: var(--color-forest-2);
+    --color-sidebar-border: var(--color-forest-line);
 }
 
 @layer base {
@@ -128,14 +138,11 @@
     html {
         @apply bg-paper text-ink-soft antialiased;
         scroll-behavior: smooth;
-        /* 17px root: Hanken Grotesk has a small x-height, so 16px reads small. Every rem size (text, spacing) follows;
-           breakpoints do not (media queries use the browser default), and user font settings still scale it. */
-        font-size: 106.25%;
     }
     h1, h2, h3, h4 {
         @apply text-ink;
         font-family: var(--font-display);
-        letter-spacing: -0.022em;
+        letter-spacing: -0.03em;
         text-wrap: balance;
     }
     p { text-wrap: pretty; }
@@ -153,12 +160,12 @@
 
 /* Buttons are @utility so variants can @apply the base and Tailwind can order them. */
 @utility btn {
-    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-5 py-3 font-semibold transition-[color,background-color,border-color,box-shadow,transform,--tw-gradient-from,--tw-gradient-to] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0;
 }
 @utility btn-primary {
-    @apply btn bg-linear-to-r from-cobalt to-indigo text-paper shadow-[0_10px_24px_-12px_rgb(37_99_235/0.65)] hover:from-cobalt-hover hover:to-indigo-hover hover:shadow-[0_14px_28px_-12px_rgb(37_99_235/0.7)];
+    @apply btn bg-lime text-ink hover:bg-lime-hover;
 }
-@utility btn-outline { @apply btn border border-line-strong bg-paper text-ink shadow-xs hover:border-cobalt/60 hover:bg-cobalt-tint/50 hover:text-cobalt; }
+@utility btn-outline { @apply btn border border-line-strong bg-paper text-ink hover:border-ink hover:bg-cloud; }
 @utility pill { @apply inline-flex w-fit shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ring-current/15 [&_svg]:size-3; }
 @utility btn-soft { @apply btn bg-cobalt-tint text-cobalt hover:bg-line-sky; }
 
@@ -184,7 +191,7 @@
     }
     @keyframes status-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
 
-    .card { @apply rounded-xl border border-line-sky bg-paper; box-shadow: var(--shadow-card); }
+    .card { @apply rounded-[var(--radius-card)] border border-line-sky bg-paper; }
     /* Illustration / dashboard mock-up shell: crisp white glass with a sky border and a diffused blue shadow. */
     .mock { @apply overflow-hidden rounded-[var(--radius-panel)] border border-line-sky bg-paper/90 backdrop-blur; box-shadow: var(--shadow-mock); }
     .mock-bar { @apply flex items-center justify-between gap-3 border-b border-line-sky bg-cloud px-5 py-3.5; }
@@ -221,9 +228,8 @@
     }
     .segmented > [aria-checked='true'],
     .segmented > label:has(input:checked) {
-        background: var(--seg-active-bg, linear-gradient(90deg, var(--color-cobalt), var(--color-indigo)));
+        background: var(--seg-active-bg, var(--color-ink));
         color: var(--seg-active-fg, var(--color-paper));
-        box-shadow: 0 6px 14px -8px rgb(31 92 67 / 0.7);
     }
     .segmented input { @apply sr-only; }
     /* Discount badge inside a cycle option: emerald on the idle option, white-on-emerald when selected. */
@@ -314,7 +320,7 @@
     /* Toggle switch (checkbox) */
     .switch { @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-line-strong transition-colors; }
     .switch::after { content: ''; @apply absolute left-0.5 size-5 rounded-full bg-paper shadow-sm shadow-ink/20 transition-transform; }
-    input:checked + .switch { @apply bg-linear-to-r from-cobalt to-indigo; }
+    input:checked + .switch { @apply bg-cobalt; }
     input:checked + .switch::after { transform: translateX(1.25rem); }
     input:focus-visible + .switch { outline: 3px solid var(--color-cobalt); outline-offset: 2px; }
 
@@ -342,19 +348,19 @@
     .side-link[aria-current='page'] { @apply bg-cobalt-tint text-cobalt; }
 
     /* Client portal (layouts/client): count badges, top-bar dropdown, modal dialogs, usage meters */
-    .count-badge { @apply ml-auto inline-grid min-w-5 place-items-center rounded-full bg-cobalt px-1.5 text-xs font-bold leading-5 text-paper; }
-    .icon-btn { @apply relative inline-grid size-10 shrink-0 place-items-center rounded-[var(--radius-control)] border border-line-strong bg-paper text-ink hover:border-cobalt hover:text-cobalt; }
+    .count-badge { @apply ml-auto inline-grid min-w-5 place-items-center rounded-full bg-lime px-1.5 text-xs font-bold leading-5 text-ink; }
+    .icon-btn { @apply relative inline-grid size-10 shrink-0 place-items-center rounded-full border border-line-strong bg-paper text-ink hover:border-ink hover:bg-cloud; }
     .icon-btn .count-badge { @apply absolute -right-1.5 -top-1.5 ml-0; }
     /* Native popover (no JS needed): a dropdown under the top bar... */
     .dropdown[popover] { position: fixed; inset: 4.25rem 1rem auto auto; margin: 0; @apply w-[min(24rem,calc(100vw-2rem))] rounded-xl border border-line-sky bg-paper p-1.5 text-ink-soft; box-shadow: var(--shadow-popover); }
     /* ...and a centred modal on a light frosted backdrop (never a dark scrim). */
     .modal[popover] { margin: auto; @apply w-[min(32rem,calc(100vw-2rem))] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-[var(--radius-panel)] border border-line-sky bg-paper p-6 text-ink-soft; box-shadow: var(--shadow-mock); }
-    .modal[popover]::backdrop, .dropdown[popover]::backdrop { background: rgb(244 247 254 / 0.72); backdrop-filter: blur(3px); }
+    .modal[popover]::backdrop, .dropdown[popover]::backdrop { background: rgb(242 243 239 / 0.78); backdrop-filter: blur(3px); }
     .dropdown[popover]::backdrop { background: transparent; backdrop-filter: none; }
     .meter { @apply h-2.5 overflow-hidden rounded-full bg-cloud-deep ring-1 ring-line-sky; }
-    .meter > span { @apply block h-full rounded-full bg-linear-to-r from-cobalt to-indigo transition-[width] duration-500; }
-    .meter[data-level='warn'] > span { @apply from-amber to-amber; }
-    .meter[data-level='bad'] > span { @apply from-danger to-danger; }
+    .meter > span { @apply block h-full rounded-full bg-emerald transition-[width] duration-500; }
+    .meter[data-level='warn'] > span { @apply bg-amber; }
+    .meter[data-level='bad'] > span { @apply bg-danger; }
     @media (prefers-reduced-motion: reduce) { .meter > span { transition: none; } }
 
     /* Data tables in the client area */
@@ -383,7 +389,7 @@
     .toast { @apply relative flex items-start gap-3 overflow-hidden rounded-xl border border-line-sky bg-paper p-4 text-sm text-ink-soft; box-shadow: var(--shadow-popover);
         animation: toast-in .3s cubic-bezier(.2, .9, .3, 1.2) both; transition: opacity .25s, transform .25s; }
     .toast[data-leaving] { opacity: 0; transform: translateX(1rem); }
-    .toast-timer { @apply absolute inset-x-0 bottom-0 h-0.5 origin-left bg-linear-to-r from-cobalt to-indigo; animation: toast-timer 6s linear both; }
+    .toast-timer { @apply absolute inset-x-0 bottom-0 h-0.5 origin-left bg-lime; animation: toast-timer 6s linear both; }
     .toast:hover .toast-timer { animation-play-state: paused; }
     @keyframes toast-in { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
     @keyframes toast-timer { to { transform: scaleX(0); } }
@@ -402,8 +408,8 @@
     /* Admin KPI tile and revenue bars (dashboard) */
     .kpi { box-shadow: var(--shadow-card); @apply rounded-[var(--radius-panel)] border border-line-sky bg-paper relative block overflow-hidden p-5 transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-cobalt/40; }
     .kpi:hover { box-shadow: var(--shadow-lift); }
-    .rev-bar { @apply relative flex-1 rounded-t-[4px] bg-cobalt/25 transition-colors hover:bg-cobalt; transform-origin: bottom; animation: rev-grow .6s cubic-bezier(.2, .8, .2, 1) both; }
-    .rev-bar[data-current] { @apply bg-linear-to-t from-cobalt to-indigo; }
+    .rev-bar { @apply relative flex-1 rounded-lg bg-mint transition-colors hover:bg-emerald; transform-origin: bottom; animation: rev-grow .6s cubic-bezier(.2, .8, .2, 1) both; }
+    .rev-bar[data-current] { @apply bg-forest; }
     @keyframes rev-grow { from { transform: scaleY(0); } }
     .rev-tip { @apply pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg border border-line-sky bg-paper px-2.5 py-1.5 text-xs font-semibold text-ink opacity-0 transition-opacity; box-shadow: var(--shadow-card); }
     .rev-col:hover .rev-tip, .rev-col:focus-within .rev-tip { opacity: 1; }
@@ -442,7 +448,7 @@
     /* Table (x-ui.table). Hairline rows, no zebra, tabular numerals, optional sticky head. */
     .ui-table { @apply w-full caption-bottom border-collapse text-left text-sm; font-variant-numeric: tabular-nums; }
     .ui-table thead tr { @apply border-b border-line; }
-    .ui-table th { @apply h-10 whitespace-nowrap bg-ice/80 px-4 py-2 text-left align-middle text-xs font-semibold text-ink-soft; }
+    .ui-table th { @apply h-10 whitespace-nowrap bg-ice px-4 py-2 text-left align-middle text-xs font-semibold text-ink-soft; }
     .ui-table td { @apply px-4 py-3 align-middle text-ink-soft; }
     .ui-table tbody tr { @apply border-b border-line transition-colors last:border-0 hover:bg-ice/60; }
     .ui-table tbody tr[aria-selected='true'] { @apply bg-cobalt-tint/60; }
@@ -463,7 +469,7 @@
     .ui-dialog[data-size='xl'] { @apply w-[min(64rem,calc(100vw-2rem))]; }
     .ui-dialog[open] { opacity: 1; transform: none; }
     @starting-style { .ui-dialog[open] { opacity: 0; transform: translateY(8px) scale(.98); } }
-    .ui-dialog::backdrop, .ui-sheet::backdrop { background: rgb(244 247 254 / 0.75); backdrop-filter: blur(3px); }
+    .ui-dialog::backdrop, .ui-sheet::backdrop { background: rgb(242 243 239 / 0.8); backdrop-filter: blur(3px); }
     .ui-sheet {
         @apply fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-3rem))] max-w-none overflow-y-auto border-0 border-r border-line-sky bg-paper p-0 text-ink-soft;
         box-shadow: var(--shadow-mock);
@@ -508,25 +514,23 @@
     .sb { @apply fixed inset-y-0 left-0 z-50 flex w-[var(--sb-w)] flex-col border-r border-sidebar-border bg-sidebar transition-[width,translate] duration-200 ease-out; }
     .sb-head { @apply flex h-16 shrink-0 items-center gap-2 border-b border-sidebar-border px-3; }
     .sb-nav { @apply flex-1 overflow-y-auto overflow-x-hidden px-2 py-3; }
-    .sb-group { @apply mb-1 mt-4 flex h-7 items-center px-2.5 text-xs font-semibold text-ink-soft first:mt-0; }
-    .sb-link { @apply relative flex h-9 w-full items-center text-left gap-2.5 overflow-hidden rounded-md px-2.5 text-sm font-medium text-ink-strong outline-none transition-colors hover:bg-sidebar-accent hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/30 [&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:text-ink-soft hover:[&>svg]:text-cobalt; }
-    .sb-link[aria-current='page'] { @apply bg-linear-to-r from-cobalt to-indigo font-semibold text-paper [&>svg]:text-paper; box-shadow: 0 8px 18px -10px rgb(31 92 67 / .7); }
-    .sb-link[aria-current='page']:hover { @apply text-paper; }
-    /* Sidebar icons take a colour by position, so the menu reads at a glance. */
-    .sb-nav li:nth-child(6n+1) > .sb-link:not([aria-current='page']) > svg { color: var(--color-cobalt); }
-    .sb-nav li:nth-child(6n+2) > .sb-link:not([aria-current='page']) > svg { color: var(--color-violet); }
-    .sb-nav li:nth-child(6n+3) > .sb-link:not([aria-current='page']) > svg { color: var(--color-emerald-strong); }
-    .sb-nav li:nth-child(6n+4) > .sb-link:not([aria-current='page']) > svg { color: var(--color-rose); }
-    .sb-nav li:nth-child(6n+5) > .sb-link:not([aria-current='page']) > svg { color: var(--color-cyan); }
-    .sb-nav li:nth-child(6n+6) > .sb-link:not([aria-current='page']) > svg { color: var(--color-amber-strong); }
+    .sb-group { @apply mb-1 mt-4 flex h-7 items-center px-3 text-xs font-semibold text-mist/80 first:mt-0; }
+    .sb-link { @apply relative flex h-9 w-full items-center text-left gap-2.5 overflow-hidden rounded-full px-3 text-sm font-medium text-cloud outline-none transition-colors hover:bg-sidebar-accent hover:text-paper focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-lime [&>svg]:size-4.5 [&>svg]:shrink-0 [&>svg]:text-mist hover:[&>svg]:text-lime; }
+    .sb-link[aria-current='page'] { @apply bg-lime font-semibold text-ink [&>svg]:text-ink; }
+    .sb-link[aria-current='page']:hover { @apply bg-lime text-ink [&>svg]:text-ink; }
+    /* On the forest sidebar the brand name is light; an uploaded logo (made for white) gets a white pill. */
+    .sb-head .font-display { @apply text-cloud; }
+    .sb-head img { @apply rounded-full bg-paper px-3 py-1; }
+    .sb :focus-visible { outline-color: var(--color-lime); }
     .sb-text { @apply min-w-0 flex-1 truncate; }
-    .sb-badge { @apply ml-auto inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-cobalt px-1.5 text-[0.6875rem] font-bold leading-none text-paper; }
-    .sb-badge[data-tone='warn'] { @apply bg-amber-strong; }
+    .sb-badge { @apply ml-auto inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-lime px-1.5 text-[0.6875rem] font-bold leading-none text-ink; }
+    .sb-link[aria-current='page'] .sb-badge { @apply bg-ink text-lime; }
+    .sb-badge[data-tone='warn'] { @apply bg-amber text-ink; }
     .sb-foot { @apply border-t border-sidebar-border p-2; }
     @media (min-width: 64rem) {
         [data-sidebar-collapsed] { --sb-w: var(--sb-rail); }
         [data-sidebar-collapsed] .sb-text, [data-sidebar-collapsed] .sb-hide { display: none; }
-        [data-sidebar-collapsed] .sb-group { @apply mt-2 h-px overflow-hidden bg-line p-0 text-[0]; }
+        [data-sidebar-collapsed] .sb-group { @apply mt-2 h-px overflow-hidden bg-forest-line p-0 text-[0]; }
         [data-sidebar-collapsed] .sb-group:first-child { display: none; }
         [data-sidebar-collapsed] .sb-link { @apply justify-center px-0; }
         [data-sidebar-collapsed] .sb-badge { @apply absolute right-1 top-1 h-2 min-w-2 p-0 text-[0]; }
@@ -539,18 +543,13 @@
     .sb-overlay { @apply pointer-events-none fixed inset-0 z-40 bg-cloud/75 opacity-0 backdrop-blur-[3px] transition-opacity duration-200 lg:hidden; }
     .sb-overlay[data-open] { @apply pointer-events-auto opacity-100; }
     .sb-main { @apply transition-[padding] duration-200 ease-out lg:pl-[var(--sb-w)]; }
-    .topbar { @apply sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line-sky bg-paper/85 px-4 backdrop-blur-xl backdrop-saturate-150 sm:gap-3 lg:px-6; }
-    .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; background: linear-gradient(90deg, var(--color-cobalt), var(--color-cyan-bright), var(--color-violet), var(--color-rose)); background-size: 200% 100%; animation: grad-move 12s ease-in-out infinite alternate; opacity: .85; }
-    /* Portal canvas: a soft colour glow behind the content (admin + client). */
-    .portal-glow { background: radial-gradient(60rem 28rem at 100% 0%, rgb(213 242 107 / .22), transparent 70%), radial-gradient(40rem 24rem at 0% 30%, rgb(143 217 182 / .14), transparent 70%), var(--color-cloud); }
+    .topbar { @apply sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line-sky bg-paper px-4 sm:gap-3 lg:px-6; }
 
     /* Admin panel polish (layouts/admin: <body class="adm">): a slimmer sidebar with an active marker, a denser data
-       density (WHMCS-class lists that fit 1280 px), page headers with a hairline and refined button depth. */
-    html:has(> body.adm) { font-size: 100%; } /* the marketing site reads at 17px; the admin is a dense work tool */
+       density (WHMCS-class lists that fit 1280 px), and page headers with a hairline. */
     .adm { --sb-w: 15rem; }
     [data-sidebar-collapsed] .adm { --sb-w: var(--sb-rail); }
-    .adm .sb-link[aria-current='page']::before { content: ''; @apply absolute inset-y-1.5 left-0 w-[3px] rounded-r-full bg-paper/70; }
-    .adm .sb-group { @apply text-[0.6875rem] tracking-wide text-ink-soft/90; }
+    .adm .sb-group { @apply text-[0.75rem]; }
     .adm [data-slot='page-header'] { @apply mb-6 border-b border-line-sky pb-5; }
     .adm [data-slot='page-header'] h1 { @apply text-2xl tracking-tight md:text-[1.625rem]; }
     .adm .ui-table th { @apply h-9 px-3 text-[0.75rem]; }
@@ -559,8 +558,6 @@
     .adm .ui-table th:last-child, .adm .ui-table td:last-child { @apply pr-4; }
     .adm .ui-table td { overflow-wrap: normal; word-break: normal; }
     .adm .ui-table tbody tr:hover { @apply bg-cobalt-tint/40; }
-    .adm [data-slot='button']:is(.bg-cobalt, .from-cobalt) { box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 1px 2px rgb(15 26 22 / .08), 0 6px 16px -8px rgb(31 92 67 / .55); }
-    .adm [data-slot='button'].border-line-strong { box-shadow: inset 0 -1px 0 rgb(15 26 22 / .04), 0 1px 2px rgb(15 26 22 / .05); }
 }
 
 /* Printing an invoice: only the document, on plain white. */

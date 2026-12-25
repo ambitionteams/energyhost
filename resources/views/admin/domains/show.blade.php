@@ -9,6 +9,7 @@
 <x-ui.page-header :title="$domain->name" icon="globe" :breadcrumb="[['Domains', route('admin.domains')], [$domain->name]]"
                   :description="'Owned by '.$domain->user->name.' ('.$domain->user->email.')'.($domain->user->client_number ? ' · Client #'.$domain->user->client_number : '')">
     <x-slot:actions>
+        <x-ui.button variant="outline" icon="link-2" :href="route('admin.domains.mapping.show', $domain)">{{ $domain->mapped_at ? 'Mapped: nameservers' : 'Map to registrar' }}</x-ui.button>
         @if (auth()->user()->hasPermission('dns.view'))
             <x-ui.button variant="outline" icon="network" :href="route('admin.dns.show', $domain)">DNS Zone Editor</x-ui.button>
         @endif
@@ -79,7 +80,7 @@
                     <x-ui.select id="show-reg-pick" name="registrar_id">
                         <option value="">Not listed</option>
                         @foreach ($registrars as $registrar)
-                            <option value="{{ $registrar->id }}" @selected($registrar->id === $domain->registrar_id || (! $domain->registrar_id && $registrar->is_default))>{{ $registrar->label() }}</option>
+                            <option value="{{ $registrar->id }}" @selected($registrar->id === $domain->registrar_id || (! $domain->registrar_id && $registrar->is_default))>{{ $registrar->accountLabel() }}</option>
                         @endforeach
                     </x-ui.select>
                 </div>
@@ -102,7 +103,7 @@
                         <x-ui.select id="d-registrar" name="registrar_id">
                             <option value="">No registrar (manual)</option>
                             @foreach ($registrars as $r)
-                                <option value="{{ $r->id }}" @selected((string) old('registrar_id', $domain->registrar_id) === (string) $r->id)>{{ $r->label() }}</option>
+                                <option value="{{ $r->id }}" @selected((string) old('registrar_id', $domain->registrar_id) === (string) $r->id)>{{ $r->accountLabel() }}</option>
                             @endforeach
                         </x-ui.select>
                     </div>

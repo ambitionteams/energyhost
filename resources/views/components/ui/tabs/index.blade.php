@@ -12,7 +12,7 @@
 <div data-tabs data-ui-tabs @if ($hash) data-tabs-hash @endif {{ $attributes->class('flex min-w-0 flex-col gap-4') }}>
     <div role="tablist" @if ($label) aria-label="{{ $label }}" @endif @class([
         'flex max-w-full overflow-x-auto',
-        'w-fit gap-1 rounded-xl bg-ice p-1 ring-1 ring-inset ring-line' => $variant === 'pill',
+        'w-fit gap-1 rounded-full bg-paper p-1 ring-1 ring-inset ring-line' => $variant === 'pill',
         'gap-1 border-b border-line' => $variant === 'line',
     ])>
         @foreach ($tabs as $name => $tab)
@@ -20,7 +20,7 @@
             <button type="button" role="tab" id="{{ $id }}-tab-{{ $name }}" data-tab="{{ $name }}" aria-controls="{{ $id }}-panel-{{ $name }}"
                     aria-selected="{{ $name === $active ? 'true' : 'false' }}" tabindex="{{ $name === $active ? 0 : -1 }}" @class([
                 'inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-ink-soft outline-none transition-colors hover:text-ink focus-visible:ring-[3px] focus-visible:ring-ring/30 [&_svg]:size-4',
-                'h-8 rounded-lg px-3 aria-selected:bg-paper aria-selected:text-ink aria-selected:shadow-sm' => $variant === 'pill',
+                'h-8 rounded-full px-4 aria-selected:bg-ink aria-selected:text-paper' => $variant === 'pill',
                 '-mb-px h-10 border-b-2 border-transparent px-3 aria-selected:border-cobalt aria-selected:text-cobalt' => $variant === 'line',
             ])>
                 @if ($tabIcon)<x-lucide :name="$tabIcon" />@endif{{ $tabLabel }}

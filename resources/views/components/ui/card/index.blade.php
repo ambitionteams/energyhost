@@ -1,12 +1,12 @@
 {{--
-    Card (shadcn/ui card): white panel, sky hairline, soft blue elevation.
+    Card (shadcn/ui card): flat white panel with a hairline, as on the site.
     Either use the sub-components (x-ui.card.header / .title / .description / .action / .content / .footer)
     or the shorthand props `title`, `description` and the `actions` slot, then put the body in the slot.
     padding=false drops the body padding (tables, lists that run edge to edge). `as` changes the tag (section, article…).
     <x-ui.card title="Billing details" description="Shown on your GST invoice.">…</x-ui.card>
 --}}
 @props(['title' => null, 'description' => null, 'as' => 'div', 'padding' => true, 'actions' => null])
-<{{ $as }} data-slot="card" {{ $attributes->class('flex flex-col rounded-xl border border-line-sky bg-paper text-ink-soft shadow-[var(--shadow-card)]') }}>
+<{{ $as }} data-slot="card" {{ $attributes->class('flex flex-col overflow-clip rounded-[var(--radius-card)] border border-line-sky bg-paper text-ink-soft') }}>
     @if ($title || $actions)
         <x-ui.card.header>
             @if ($title)<x-ui.card.title>{{ $title }}</x-ui.card.title>@endif

@@ -164,7 +164,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-sky px-6 py-4">
         <div>
             <h2 class="font-display text-lg font-semibold text-ink">Domain extensions</h2>
-            <p class="text-sm">Per year, before tax. Transfer includes one year. Empty renew or transfer copies the register price.</p>
+            <p class="text-sm">Type {{ $defaultCurrency }} prices only, per year before tax. {{ $currencies->where('is_default', false)->pluck('code')->implode(' and ') }} follow with the <a href="#currencies" class="font-semibold text-cobalt underline">exchange rate</a>. Transfer includes one year. Empty renew or transfer copies the register price.</p>
         </div>
         <x-ui.button variant="primary" icon="check">Save domain prices</x-ui.button>
     </div>
@@ -175,7 +175,7 @@
             <thead>
                 <tr>
                     <th scope="col">TLD</th><th scope="col">Active</th><th scope="col">Featured</th><th scope="col"><abbr title="Register and renew through the registrar API as soon as it is paid" class="no-underline">Auto-purchase</abbr></th>
-                    @foreach ($currencies as $currency)<th scope="col">{{ $currency->code }} register / renew / transfer</th>@endforeach
+                    @foreach ($currencies as $currency)<th scope="col">{{ $currency->code }} register / renew / transfer{{ $currency->is_default ? '' : ' (automatic)' }}</th>@endforeach
                 </tr>
             </thead>
             <tbody>
@@ -185,12 +185,18 @@
                         <td><input type="checkbox" name="tlds[{{ $tld->id }}][is_active]" value="1" class="ui-checkbox" @checked($tld->is_active) aria-label=".{{ $tld->tld }} active"></td>
                         <td><input type="checkbox" name="tlds[{{ $tld->id }}][is_featured]" value="1" class="ui-checkbox" @checked($tld->is_featured) aria-label=".{{ $tld->tld }} featured"></td>
                         <td><input type="checkbox" name="tlds[{{ $tld->id }}][auto_purchase]" value="1" class="ui-checkbox" @checked($tld->auto_purchase) aria-label=".{{ $tld->tld }} auto-purchase through the registrar API"></td>
+                        @php $base = $tld->prices->firstWhere('currency_code', $defaultCurrency); @endphp
                         @foreach ($currencies as $currency)
                             @php $row = $tld->prices->firstWhere('currency_code', $currency->code); $n = "tlds[{$tld->id}][prices][{$currency->code}]"; @endphp
                             <td>
                                 <div class="flex gap-1.5">
                                     @foreach (['register', 'renew', 'transfer'] as $action)
-                                        <input name="{{ $n }}[{{ $action }}]" value="{{ $row ? $fmt($row->{$action}) : '' }}" inputmode="decimal" class="h-8 w-20 rounded-md border border-input bg-paper px-2 text-right text-sm tabular-nums text-ink shadow-xs outline-none transition-[color,box-shadow,border-color] placeholder:text-ink-soft/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25" aria-label=".{{ $tld->tld }} {{ $currency->code }} {{ $action }}">
+                                        @if (! $currency->is_default)
+                                            {{-- Converted from the default currency (as CatalogCompiler does); follows while staff type. --}}
+                                            <span class="w-20 text-right text-sm tabular-nums text-ink-strong" data-tld-converted="{{ $action }}" data-rate="{{ $currency->exchange_rate }}" data-symbol="{{ $currency->symbol }}">{{ $row ? $currency->symbol.number_format($row->{$action}, 2) : ($base ? $currency->symbol.number_format(round($base->{$action} * $currency->exchange_rate, 2), 2) : '–') }}</span>
+                                            @continue
+                                        @endif
+                                        <input data-tld-price="{{ $action }}" name="{{ $n }}[{{ $action }}]" value="{{ $row ? $fmt($row->{$action}) : '' }}" inputmode="decimal" class="h-8 w-20 rounded-md border border-input bg-paper px-2 text-right text-sm tabular-nums text-ink shadow-xs outline-none transition-[color,box-shadow,border-color] placeholder:text-ink-soft/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/25" aria-label=".{{ $tld->tld }} {{ $currency->code }} {{ $action }}">
                                     @endforeach
                                 </div>
                             </td>
@@ -221,7 +227,7 @@
     <form method="POST" action="{{ route('admin.pricing.currencies') }}" id="currencies" class="card min-w-0 scroll-mt-32 p-6" novalidate>
         @csrf
         <h2 class="font-display text-lg font-semibold text-ink">Exchange rates</h2>
-        <p class="mt-1 text-sm">Used only where a price is left empty. 1 {{ $defaultCurrency }} equals:</p>
+        <p class="mt-1 text-sm">Used for every domain price, and for plans where a price is left empty. 1 {{ $defaultCurrency }} equals:</p>
         <div class="mt-4 flex flex-wrap items-end gap-3">
             @foreach ($currencies->where('is_default', false) as $currency)
                 <x-form.field class="w-40" :name="'rates['.$currency->code.']'" :id="'rate-'.$currency->code" :label="$currency->code" :value="rtrim(rtrim((string) $currency->exchange_rate, '0'), '.')" inputmode="decimal" required />
@@ -231,3 +237,21 @@
     </form>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    // Domain prices: show the converted amounts while the default-currency price is typed (the server converts again on save).
+    document.getElementById('tlds')?.addEventListener('input', (e) => {
+        if (!e.target.matches('[data-tld-price]')) return;
+        const row = e.target.closest('tr');
+        const typed = (action) => row.querySelector('[data-tld-price="' + action + '"]').value.trim();
+        row.querySelectorAll('[data-tld-converted]').forEach((el) => {
+            const register = typed('register');
+            const amount = register === '' ? NaN : Number(typed(el.dataset.tldConverted) || register);
+            el.textContent = Number.isFinite(amount)
+                ? el.dataset.symbol + (amount * Number(el.dataset.rate)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                : '–';
+        });
+    });
+</script>
+@endpush

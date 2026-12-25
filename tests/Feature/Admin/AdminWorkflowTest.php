@@ -71,6 +71,8 @@ class AdminWorkflowTest extends BillingTestCase
         $this->get(route('dashboard'))->assertOk()->assertSee('Admin view')->assertSee('Meera Rao')->assertSee('Back to admin');
         $this->get(route('admin.dashboard'))->assertNotFound(); // the client session has no admin rights
 
+        // Password, two-step sign-in and transfer codes stay with the client.
+        $this->put(route('dashboard.account.password'), ['current_password' => 'x', 'password' => 'NewPass123', 'password_confirmation' => 'NewPass123'])->assertSessionHas('warning');
         $this->post(route('impersonate.leave'))->assertRedirect(route('admin.clients.show', $client));
         $this->assertAuthenticatedAs($admin);
         $this->assertTrue(\App\Models\AuditLog::where('action', 'client.login_as')->exists());

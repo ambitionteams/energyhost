@@ -186,6 +186,11 @@ return [
         'admin.domains.show' => 'domains.view',
         'admin.domains.export' => 'domains.view',
         'admin.domains.epp' => 'domains.manage',            // fetch a client's EPP code from the registrar (shown once)
+        'admin.domains.mapping' => 'domains.view',
+        'admin.domains.mapping.show' => 'domains.view',
+        'admin.domains.mapping.check' => 'domains.view',             // reads live nameservers from public DNS
+        'admin.domains.mapping.account' => 'registrars.manage',      // add a registrar account (API keys) from the map page
+        'admin.domains.mapping.account-update' => 'registrars.manage', // edit + test the chosen account's API details
         'admin.domains.*' => 'domains.manage',
 
         'admin.dns.providers.policy' => 'dns.providers',    // clients may / may not change nameservers

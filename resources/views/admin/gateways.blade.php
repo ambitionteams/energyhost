@@ -278,11 +278,11 @@
                 placeholder="Bank transfer / UPI" />
 
             <x-ui.field name="upi_id" id="offline-upi" bag="offline" label="UPI ID (optional)" :value="$gateways['offline']['upi_id']"
-                input-class="font-mono" placeholder="ambitionhost@icici" autocomplete="off" spellcheck="false" />
+                input-class="font-mono" placeholder="energyhost@icici" autocomplete="off" spellcheck="false" />
 
             <x-ui.field name="bank_details" id="offline-bank" bag="offline" type="textarea" rows="4" label="Bank account details (NEFT / IMPS / RTGS)"
                 :value="$gateways['offline']['bank_details']"
-                placeholder="Account Name: AmbitionHost&#10;Account No: 123456789012&#10;IFSC: ICIC0000001&#10;Bank: ICICI Bank" />
+                placeholder="Account Name: EnergyHost&#10;Account No: 123456789012&#10;IFSC: ICIC0000001&#10;Bank: ICICI Bank" />
 
             <x-ui.field name="instructions" id="offline-instructions" bag="offline" type="textarea" rows="3" label="Client instructions"
                 :value="$gateways['offline']['instructions']"

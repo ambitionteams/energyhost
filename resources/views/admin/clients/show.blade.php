@@ -25,6 +25,8 @@
         @if ($staff->hasPermission('wallet.topup'))<x-ui.button variant="outline" icon="wallet" href="#wallet">Wallet</x-ui.button>@endif
         @if ($staff->hasPermission('clients.login_as') && $client->role === 'client' && $client->status !== 'closed')
             <form method="POST" action="{{ route('admin.clients.impersonate', $client) }}">@csrf<x-ui.button variant="outline" icon="log-in">Login as client</x-ui.button></form>
+        @elseif ($client->role !== 'client' && $staff->hasPermission('clients.login_as'))
+            <p class="max-w-56 text-sm">Staff account: “Login as client” shows on client accounts.</p>
         @endif
         @if ($staff->hasPermission('orders.manage') && $client->role === 'client')
             <x-ui.button variant="primary" icon="plus" :href="route('admin.orders.create', ['client' => $client->id])">Add new order</x-ui.button>

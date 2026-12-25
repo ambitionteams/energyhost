@@ -13,7 +13,7 @@
             ])>
                 <span @class([
                     'grid size-6 place-items-center rounded-full text-xs font-bold',
-                    'bg-linear-to-r from-cobalt to-indigo text-paper' => $isCurrent,
+                    'bg-ink text-paper' => $isCurrent,
                     'bg-cobalt-tint text-cobalt' => $done,
                     'bg-paper text-ink-soft ring-1 ring-line-strong' => ! $isCurrent && ! $done,
                 ])>@if ($done)<x-lucide name="check" class="size-3.5" /><span class="sr-only">Done: </span>@else{{ $loop->iteration }}@endif</span>

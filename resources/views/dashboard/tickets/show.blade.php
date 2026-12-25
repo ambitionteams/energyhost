@@ -25,7 +25,7 @@
         @php $staff = $message->is_staff; @endphp
         <li @class(['flex items-start gap-3', 'flex-row-reverse' => ! $staff])>
             @if ($staff)
-                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-linear-to-br from-cobalt to-indigo text-paper max-sm:hidden" aria-hidden="true"><x-lucide name="headset" class="size-4.5" /></span>
+                <span class="grid size-9 shrink-0 place-items-center rounded-full bg-forest text-lime max-sm:hidden" aria-hidden="true"><x-lucide name="headset" class="size-4.5" /></span>
             @else
                 <x-ui.avatar :name="$message->author_name" variant="soft" class="max-sm:hidden" />
             @endif

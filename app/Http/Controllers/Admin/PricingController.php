@@ -184,9 +184,13 @@ class PricingController extends Controller
                 .($plan->server_module && $plan->server_package ? ' Orders are set up automatically.' : ' Add a server package below to automate it.'));
     }
 
+    /**
+     * Domain prices are typed in the default currency only (owner, 2026-12-25). Saving one drops any price of that extension
+     * set in another currency, so USD / EUR always follow the exchange rate (CatalogCompiler::fillMissingCurrencies).
+     */
     public function tlds(Request $request): RedirectResponse
     {
-        $codes = Currency::pluck('code')->all();
+        $default = Currency::where('is_default', true)->value('code') ?? 'INR';
         $data = $request->validate([
             'tlds' => ['required', 'array'],
             'tlds.*.prices.*.register' => ['nullable', 'numeric', 'min:0', 'max:999999'],
@@ -195,7 +199,7 @@ class PricingController extends Controller
         ]);
         $tlds = DomainTld::with('prices')->get()->keyBy('id');
 
-        DB::transaction(function () use ($data, $tlds, $codes, $request) {
+        DB::transaction(function () use ($data, $tlds, $default, $request) {
             foreach ($data['tlds'] as $id => $input) {
                 $tld = $tlds->get((int) $id);
                 if (! $tld) {
@@ -207,23 +211,23 @@ class PricingController extends Controller
                     Audit::log('pricing.tld_auto_purchase', null, ['tld' => $tld->tld, 'auto_purchase' => $auto]);
                 }
                 $tld->update(['is_active' => $request->boolean("tlds.{$id}.is_active"), 'is_featured' => $request->boolean("tlds.{$id}.is_featured"), 'auto_purchase' => $auto]);
-                foreach ($input['prices'] ?? [] as $code => $p) {
-                    if (! in_array($code, $codes, true)) {
-                        continue;
-                    }
-                    $row = $tld->prices->firstWhere('currency_code', $code);
-                    if (($p['register'] ?? '') === '' || $p['register'] === null) {
-                        $row?->delete();
-
-                        continue;
-                    }
-                    $values = [
-                        'register' => (float) $p['register'],
-                        'renew' => (float) (($p['renew'] ?? '') !== '' ? $p['renew'] : $p['register']),
-                        'transfer' => (float) (($p['transfer'] ?? '') !== '' ? $p['transfer'] : $p['register']),
-                    ];
-                    $row ? $row->update($values) : $tld->prices()->create($values + ['currency_code' => $code]);
+                $p = $input['prices'][$default] ?? null;
+                if ($p === null) {
+                    continue;
                 }
+                $tld->prices->where('currency_code', '!=', $default)->each->delete();
+                $row = $tld->prices->firstWhere('currency_code', $default);
+                if (($p['register'] ?? '') === '') {
+                    $row?->delete();
+
+                    continue;
+                }
+                $values = [
+                    'register' => (float) $p['register'],
+                    'renew' => (float) (($p['renew'] ?? '') !== '' ? $p['renew'] : $p['register']),
+                    'transfer' => (float) (($p['transfer'] ?? '') !== '' ? $p['transfer'] : $p['register']),
+                ];
+                $row ? $row->update($values) : $tld->prices()->create($values + ['currency_code' => $default]);
             }
         });
         Audit::log('pricing.tlds_updated', null, ['tlds' => count($data['tlds'])]);

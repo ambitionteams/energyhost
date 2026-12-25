@@ -4,7 +4,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('layouts.partials.seo')
     {{-- Preload the two fonts every page paints first (hashed build files, cached for a year). --}}
-    @foreach (['node_modules/@fontsource/hanken-grotesk/files/hanken-grotesk-latin-400-normal.woff2', 'node_modules/@fontsource/familjen-grotesk/files/familjen-grotesk-latin-700-normal.woff2'] as $font)
+    @foreach (['node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2', 'node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2'] as $font)
         @php try { $fontUrl = \Illuminate\Support\Facades\Vite::asset($font); } catch (\Throwable) { $fontUrl = null; } @endphp
         @if ($fontUrl)<link rel="preload" href="{{ $fontUrl }}" as="font" type="font/woff2" crossorigin>@endif
     @endforeach

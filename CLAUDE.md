@@ -49,6 +49,8 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
   billing: India always INR + GST, abroad USD, or EUR when the client chose EUR (0% export, Stripe). Choice persists in `localStorage` + the unencrypted `eh_currency`
   cookie, which `ResolveCurrency` middleware reads (cookie > session > default) and mirrors into the session.
   JS (`resources/js/currency.js`) re-renders every `[data-amounts]` element instantly with no reload.
+- **Domain prices are typed in the default currency (INR) only** (owner, 2026-12-25): `/admin/pricing` shows USD / EUR read-only, converted
+  with `currencies.exchange_rate`; saving an extension deletes its rows in other currencies so conversion always applies.
 - Prices displayed with `.price` (tabular numerals). The cart always recalculates from `PricingService`; never trust a posted amount.
 - Promo codes are evaluated only by `Promotions::evaluate()` on priced lines (cart, checkout, and again under a lock in
   `BillingService::placeOrder()`); the discount is a negative `discount` invoice item, so GST is charged on the discounted amount.
@@ -116,6 +118,12 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
   Nameservers, DNS, lock, EPP and sync are **automatic** through the registrar API. **BigRock** (`'manual' => true`) is the only
   registrar where NS/DNS are also done by hand (a `manual_task` is raised). Registrar modules are listed in `config/registrars.php`
   (`class`, `fields`, `docs`, `manual`, `experimental`); a new registrar = one driver class + one config entry + an `Http::fake` test.
+- **Domain mapping** (`/admin/domains/mapping`): staff link an active domain to its client + the registrar account (API) that holds it;
+  `domains.mapped_at` is set only when the registrar confirms it (`DomainOperations::sync`), else owner and registrar stay as they were.
+  A mapped active domain takes nameserver changes from the client area (`clientCanChangeNameservers`). A registrar module may have
+  many accounts (`Registrar::accountLabel()`; `primaryFor()` = the one `/admin/registrars` edits). `domains:check-ns` (every 30 min)
+  stores live nameservers.
+- **Login as client** (`admin.clients.impersonate`): `BlockWhileImpersonating` locks password, support PIN, 2FA, EPP and VPS password.
 - **EPP codes (blueprint):** never shown to a client from the API. Locked for `registrars.epp_lock_days` (60) after purchase; then a
   request = ticket + staff alerts (`EppRequests`); staff fetch the code once in admin. Per-TLD `auto_purchase` is the only automatic
   buying path. Clients keep our nameservers unless `clients_can_change_nameservers` is on.
@@ -171,7 +179,8 @@ public marketing site + native cart/checkout + client dashboard + admin billing 
   auth, flash, icon, logo, text. Page copy lives in `config/energyhost.php`; prices inside copy are tokens
   `{price:slug}`, `{price:slug:year}`, `{tld:com}` rendered by `App\Support\Copy` / `<x-eh.text>`.
 - **Client area + admin** use the Tailwind UI kit (`resources/css/app.css`) with tokens retuned to the EnergyHost palette
-  (ink, green-ink primary `#1F5C43`, lime tints, Space Grotesk + Inter). Token names (`cobalt`, `indigo`, …) are kept so
+  and shapes: forest sidebar with a lime active pill, flat white 1.5rem cards, pill buttons (primary = lime with ink text), Space Grotesk +
+  Inter. The staff login uses the public layout + `<x-eh.auth>` like the client login. Token names (`cobalt`, `indigo`, …) are kept so
   every view follows; change values in `@theme`, never raw hex in Blade.
 - **Contrast (WCAG AA):** body ≥ 4.5:1, large text ≥ 3:1. Lime is a background with ink text, never text on white.
 - Copy: plain, sentence case, user-centred, active verbs. Indian context: GST, UPI, RuPay, ₹ first.

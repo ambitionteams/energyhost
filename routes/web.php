@@ -121,7 +121,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Client area
-    Route::prefix('dashboard')->name('dashboard.')->middleware('client.area')->group(function () {
+    Route::prefix('dashboard')->name('dashboard.')->middleware(['client.area', \App\Http\Middleware\BlockWhileImpersonating::class])->group(function () {
         Route::get('/services', [Client\ServiceController::class, 'index'])->name('services');
         Route::get('/services/{service}', [Client\ServiceController::class, 'show'])->name('services.show');
         Route::post('/services/{service}/renew', [Client\ServiceController::class, 'renew'])->name('services.renew');
@@ -231,6 +231,15 @@ Route::middleware(['auth', 'staff'])->prefix(config('admin.path'))->name('admin.
         Route::get('/domains', [Admin\DomainController::class, 'index'])->name('domains');
         Route::get('/domains/export', [Admin\DomainController::class, 'export'])->name('domains.export');
         Route::post('/domains/bulk', [Admin\DomainController::class, 'bulk'])->middleware('throttle:30,1,admin.domains.bulk')->name('domains.bulk');
+        Route::get('/domains/mapping', [Admin\DomainMappingController::class, 'index'])->name('domains.mapping');
+        Route::post('/domains/mapping', [Admin\DomainMappingController::class, 'store'])->middleware('throttle:20,1,admin.domains.mapping.store')->name('domains.mapping.store');
+        Route::get('/domains/mapping/{domain}', [Admin\DomainMappingController::class, 'show'])->whereNumber('domain')->name('domains.mapping.show');
+        Route::post('/domains/mapping/{domain}', [Admin\DomainMappingController::class, 'map'])->whereNumber('domain')->middleware('throttle:30,1,admin.domains.mapping.map')->name('domains.mapping.map');
+        Route::put('/domains/mapping/{domain}/nameservers', [Admin\DomainMappingController::class, 'nameservers'])->whereNumber('domain')->middleware('throttle:30,1,admin.domains.mapping.ns')->name('domains.mapping.nameservers');
+        Route::post('/domains/mapping/{domain}/account', [Admin\DomainMappingController::class, 'account'])->whereNumber('domain')->middleware('throttle:20,1,admin.domains.mapping.account')->name('domains.mapping.account');
+        Route::put('/domains/mapping/{domain}/account/{registrar}', [Admin\DomainMappingController::class, 'updateAccount'])->whereNumber(['domain', 'registrar'])->middleware('throttle:20,1,admin.domains.mapping.account-update')->name('domains.mapping.account-update');
+        Route::post('/domains/mapping/{domain}/check', [Admin\DomainMappingController::class, 'check'])->whereNumber('domain')->middleware('throttle:30,1,admin.domains.mapping.check')->name('domains.mapping.check');
+        Route::delete('/domains/mapping/{domain}', [Admin\DomainMappingController::class, 'unmap'])->whereNumber('domain')->name('domains.mapping.unmap');
         Route::get('/domains/{domain}', [Admin\DomainController::class, 'show'])->whereNumber('domain')->name('domains.show');
         Route::put('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('domains.update');
         Route::post('/domains/{domain}/action', [Admin\DomainController::class, 'action'])->name('domains.action');
